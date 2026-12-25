@@ -93,6 +93,13 @@ public abstract class Infected extends Monster {
     public boolean altPicksHand(int id) { return id == CLAW; }
     @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(getBbWidth() + 0.5); }
 
+    /** Vanilla drops the rest of a position lerp when a rotation-only packet follows (it passes our current position): mobs that stop dead after a leap would stay short of the real spot. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
+        boolean turnOnly = lerpSteps > 0 && x == getX() && y == getY() && z == getZ();
+        super.lerpTo(turnOnly ? lerpX : x, turnOnly ? lerpY : y, turnOnly ? lerpZ : z, yaw, pitch, steps, teleport);
+    }
+
     /** ticks since the action began (smooth). */
     public float actionTime(float pt) { return actionTick + pt; }
     /** 0..1 over the action length (clamped; 0 when len unlimited). */
@@ -228,6 +235,17 @@ public abstract class Infected extends Monster {
     }
 
     // ---------- AI ----------
+    /** A mob wider than 0.75 standing exactly on a block centre (= just spawned) never leaves the first path node: skip the block it already stands on. */
+    @Override
+    protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level l) {
+        return new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, l) {
+            @Override public boolean moveTo(net.minecraft.world.level.pathfinder.Path p, double speed) {
+                if (p != null && p.getNextNodeIndex() == 0 && p.getNodeCount() > 1 && p.getNodePos(0).equals(mob.blockPosition())) p.advance();
+                return super.moveTo(p, speed);
+            }
+        };
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));

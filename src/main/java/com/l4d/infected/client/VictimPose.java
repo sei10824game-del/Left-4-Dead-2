@@ -40,7 +40,7 @@ public final class VictimPose {
             float a = switch (h.action()) { case ChargerInfected.CHARGE -> 38; case ChargerInfected.STUN -> 60; case ChargerInfected.POUND -> 90 - 45 * ChargerInfected.poundLift(t % ChargerInfected.POUND_PERIOD / ChargerInfected.POUND_PERIOD); default -> 0; };
             lie(ps, v, yaw, a, tall, .14f, pt);
         } else if (h instanceof SmokerInfected && h.action() == SmokerInfected.PULL) {   // heels dug in, hauled chest first
-            ps.mulPose(Axis.YP.rotationDegrees(-yaw)); ps.mulPose(Axis.XP.rotationDegrees(-22 + 5 * Mth.sin(t * .5f))); ps.mulPose(Axis.YP.rotationDegrees(yaw));
+            ps.mulPose(Axis.YP.rotationDegrees(-yaw)); ps.mulPose(Axis.XP.rotationDegrees(-lean(t))); ps.mulPose(Axis.YP.rotationDegrees(yaw));
         } else if (h instanceof JockeyInfected) {
             ps.mulPose(Axis.ZP.rotationDegrees(7 * Mth.sin(t * .45f))); ps.mulPose(Axis.XP.rotationDegrees(4 * Mth.sin(t * .31f)));
         } else {                                                                        // choked, crushed in a fist: kicks and trembles
@@ -53,6 +53,8 @@ public final class VictimPose {
 
     @SubscribeEvent
     public static void leave(ClientPlayerNetworkEvent.LoggingOut ev) { Infected.HELD.clear(); }
+
+    static float lean(float t) { return Math.min(22, t * 4) - 5 * Mth.sin(t * .5f); }
 
     /** tips the victim onto its back, head away from the attacker, centred on where it stands. */
     private static void lie(PoseStack ps, LivingEntity v, float yaw, float angle, float tall, float lift, float pt) {

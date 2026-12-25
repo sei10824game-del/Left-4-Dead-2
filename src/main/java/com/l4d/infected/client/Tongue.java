@@ -32,6 +32,10 @@ final class Tongue {
         Vec3 a = s.point(s.rig.bone("jaw"), 0, -.2f, 2.6f, body), me = new Vec3(Mth.lerp(pt, e.xo, e.getX()), Mth.lerp(pt, e.yo, e.getY()), Mth.lerp(pt, e.zo, e.getZ()));
         Vec3 b = new Vec3(Mth.lerp(pt, v.xo, v.getX()), Mth.lerp(pt, v.yo, v.getY()) + v.getBbHeight() * .72, Mth.lerp(pt, v.zo, v.getZ())).subtract(me);
         boolean holds = id == SmokerInfected.PULL || id == SmokerInfected.CHOKE;
+        if (id == SmokerInfected.PULL) {                                           // VictimPose tips it over: the coil goes along
+            float lean = VictimPose.lean(t) * Mth.DEG_TO_RAD, h = v.getBbHeight() * .72f;
+            b = b.add(b.multiply(-1, 0, -1).normalize().scale(h * Mth.sin(lean))).add(0, h * (Mth.cos(lean) - 1), 0);
+        }
         double rad = v.getBbWidth() * .5 + .07, len = b.subtract(a).length();
         Vec3 to = b.subtract(a).normalize(), side = new Vec3(-to.z, 0, to.x);
         List<Vec3> path = new ArrayList<>();
