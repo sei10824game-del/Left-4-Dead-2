@@ -66,7 +66,7 @@ public abstract class AcidRenderer<T extends Entity> extends EntityRenderer<T> {
                 float h = ground(e, bx, bz, y);
                 if (Float.isNaN(h)) continue;
                 patch(ps, vc, x0, x1, z0, z1, (float) (h - y) + 0.02f, R, age * 0.8f, a);
-                patch(ps, vc, x0, x1, z0, z1, (float) (h - y) + 0.03f, R * churn, -age * 2.1f + 70, a * 0.6f);   // churning inner layer
+                patch(ps, vc, Math.max(x0, -R * churn), Math.min(x1, R * churn), Math.max(z0, -R * churn), Math.min(z1, R * churn), (float) (h - y) + 0.03f, R * churn, -age * 2.1f + 70, a * 0.6f);   // churning inner layer
             }
             super.render(e, yaw, pt, ps, buf, light);
         }
@@ -84,7 +84,8 @@ public abstract class AcidRenderer<T extends Entity> extends EntityRenderer<T> {
         }
         private static void patch(PoseStack ps, VertexConsumer vc, float x0, float x1, float z0, float z1, float y, float r, float deg, float a) {
             Matrix4f m = ps.last().pose(); Matrix3f n = ps.last().normal();
-            float s = Mth.sin(deg * Mth.DEG_TO_RAD) / r / 2, c = Mth.cos(deg * Mth.DEG_TO_RAD) / r / 2;
+            float s = Mth.sin(deg * Mth.DEG_TO_RAD) / r / 2.8285f, c = Mth.cos(deg * Mth.DEG_TO_RAD) / r / 2.8285f;
+            if (x0 >= x1 || z0 >= z1) return;
             for (int i = 0; i < 4; i++) {
                 float x = i < 2 ? x0 : x1, z = i == 0 || i == 3 ? z0 : z1, u = 0.5f + c * x - s * z, v = 0.5f + s * x + c * z;
                 vc.vertex(m, x, y, z).color(1f, 1f, 1f, a).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n, 0, 1, 0).endVertex();

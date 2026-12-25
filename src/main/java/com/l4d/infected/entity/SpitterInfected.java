@@ -69,8 +69,9 @@ public class SpitterInfected extends Infected {
 
     @Override
     public void die(DamageSource s) {
+        boolean again = dead;
         super.die(s);
-        if (dead && !level().isClientSide) level().addFreshEntity(new AcidPool(level(), getX(), getY(), getZ(), 1.6f, 100, this));
+        if (!again && dead && !level().isClientSide) level().addFreshEntity(new AcidPool(level(), getX(), getY(), getZ(), 1.6f, 100, this));
     }
 
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.DROWNED_AMBIENT; }

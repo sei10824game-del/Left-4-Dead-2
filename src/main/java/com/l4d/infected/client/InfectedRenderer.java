@@ -2,15 +2,18 @@ package com.l4d.infected.client;
 
 import com.l4d.infected.L4D;
 import com.l4d.infected.entity.Infected;
+import com.l4d.infected.entity.MeatWallInfected;
 import com.l4d.infected.entity.SmokerInfected;
 import com.l4d.infected.entity.TankInfected;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -19,10 +22,13 @@ import net.minecraft.world.phys.Vec3;
 public class InfectedRenderer<T extends Infected> extends MobRenderer<T, InfectedModel<T>> {
     private final ResourceLocation[] tex;
     private final float scale;
+    private final AnimState[] torn;     // meat wall: the bodies it drags out of itself
 
     public InfectedRenderer(EntityRendererProvider.Context c, String name, float shadow, float scale, int variants) {
         super(c, new InfectedModel<>(rigs(c, name, variants), scale), shadow);
         this.scale = scale;
+        torn = new AnimState[name.equals("meatwall") ? 3 : 0];
+        for (int i = 0; i < torn.length; i++) (torn[i] = new AnimState(new Rig(c.getResourceManager(), "common_" + (i * 3 + 1)), 1)).still("fall", 3 + i * 4);
         tex = new ResourceLocation[Math.max(1, variants)];
         ResourceLocation[] glow = new ResourceLocation[tex.length];
         for (int i = 0; i < tex.length; i++) {
@@ -56,6 +62,20 @@ public class InfectedRenderer<T extends Infected> extends MobRenderer<T, Infecte
         if (s == null || !e.isAlive()) return;
         float body = Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot);
         if (e instanceof SmokerInfected k) Tongue.render(k, s, body, pt, ps, buf, light);
+        if (torn.length > 0 && e.action() == MeatWallInfected.PULL) {
+            float t = e.actionTime(pt);
+            int i = t > 9 && t < 24 ? 0 : t > 34 && t < 40 ? 1 : t > 49 && t < 56 ? 2 : -1;   // hand comes out of the gut .. throw
+            if (i >= 0) {
+                Vec3 h = s.point(s.rig.bone("fing_r"), 0, -1, 0, body);
+                ps.pushPose();
+                ps.translate(h.x, h.y, h.z);                                       // dangles by the neck
+                ps.mulPose(Axis.YP.rotationDegrees(180 - body + 40 * i));
+                ps.mulPose(Axis.XP.rotationDegrees(25 * Mth.sin(t * .8f)));
+                ps.scale(-1, -1, 1);
+                InfectedModel.emit(torn[i].rig, torn[i].g, 0, 0, ps.last(), buf.getBuffer(RenderType.entityCutout(new ResourceLocation(L4D.ID, "textures/entity/" + torn[i].rig.name + ".png"))), light, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+                ps.popPose();
+            }
+        }
         if (e instanceof TankInfected && e.action() == TankInfected.THROW) {
             float t = e.actionTime(pt);
             if (t > 9 && t < TankInfected.THROW_REL) {                             // the boulder it just ripped out of the ground

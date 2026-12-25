@@ -37,7 +37,10 @@ final class Rig {
     final int[][] used = new int[4][];    // vertices each list needs
     final Map<String, Clip[]> clips = new HashMap<>();
 
+    final String name;
+
     Rig(ResourceManager rm, String name) {
+        this.name = name;
         try (DataInputStream in = open(rm, "mesh/" + name)) {
             int nb = in.readUnsignedByte();
             bones = new String[nb]; parent = new int[nb]; rest = new float[nb * 3];

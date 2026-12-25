@@ -54,6 +54,9 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void particles(net.minecraftforge.client.event.RegisterParticleProvidersEvent e) { e.registerSpriteSet(L4D.BILE.get(), BileParticle.Provider::new); }
+
+    @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         for (Reg<?> r : ALL) reg(e, r);
         e.registerEntityRenderer(L4D.ACID_SPIT.get(), AcidRenderer.Spit::new);

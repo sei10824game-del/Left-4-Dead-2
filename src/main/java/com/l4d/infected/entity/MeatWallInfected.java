@@ -123,7 +123,7 @@ public class MeatWallInfected extends Infected {
         if (v == null || !v.isAlive()) { setVictim(-1); endAction(); return; }
         Vec3 f = Vec3.directionFromRotation(0, yBodyRot);
         if (t < 58) {
-            Grip.place(v, position().add(f.x * 2.6, getBbHeight() * (t < 14 ? 0.35 + 0.045 * (t - 8) : 0.62), f.z * 2.6));
+            Grip.place(this, v, position().add(f.x * 2.6, getBbHeight() * (t < 14 ? 0.35 + 0.045 * (t - 8) : 0.62), f.z * 2.6));
             if (t % 12 == 0) { v.invulnerableTime = 0; v.hurt(damageSources().mobAttack(this), 5f); playSound(SoundEvents.PLAYER_ATTACK_CRIT, 1.5f, 0.4f); }
         } else if (t == 58) {                                           // overhead hurl
             v.invulnerableTime = 0; v.hurt(damageSources().mobAttack(this), 10f);
@@ -148,12 +148,16 @@ public class MeatWallInfected extends Infected {
         double dist = crackT * CRACK_SPEED;
         if (dist > CRACK_RANGE) { crackDirs.clear(); return; }
         ServerLevel sl = (ServerLevel) level();
+        int n = 0;
         for (Vec3 d : crackDirs) {
+            n++;
             Vec3 p = crackFrom.add(d.scale(dist));
             BlockPos g = sl.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(p)).below();
             if (Math.abs(g.getY() - crackFrom.y) > 4) continue;               // terrain drops away / cliff: the crack fizzles there
             var st = sl.getBlockState(g).isAir() ? Blocks.STONE.defaultBlockState() : sl.getBlockState(g);
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, st), p.x, g.getY() + 1.1, p.z, 14, 0.6, 0.15, 0.6, 0.35);
+            for (int i = 0; i < 2; i++)                                         // the ground stays split open for a while (overlay only, no block damage)
+                sl.destroyBlockProgress(-(getId() * 1000 + crackT * 16 + n * 2 + i), i == 0 ? g : g.offset(random.nextInt(3) - 1, 0, random.nextInt(3) - 1), i == 0 ? 9 : 4 + random.nextInt(4));
             sl.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, g.getY() + 1.1, p.z, 2, 0.4, 0.1, 0.4, 0.02);
             if (crackT % 2 == 0) sl.playSound(null, p.x, p.y, p.z, SoundEvents.STONE_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.5f);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(p.x - 1.6, g.getY() - 1, p.z - 1.6, p.x + 1.6, g.getY() + 4, p.z + 1.6), Infected::isEnemy))

@@ -81,7 +81,7 @@ public class SmokerInfected extends Infected {
             case CHOKE -> {
                 if (v == null || distanceTo(v) > 4) { release(); return; }
                 Vec3 fwd = Vec3.directionFromRotation(0, yBodyRot);
-                Grip.place(v, position().add(fwd.scale(0.85)).add(0, 0.45, 0));
+                Grip.place(this, v, position().add(fwd.scale(0.85)).add(0, 0.45, 0));
                 if (t % CHOKE_PERIOD == CHOKE_PERIOD / 2) {   // the squeeze frame of the model's grip cycle
                     v.hurt(damageSources().mobAttack(this), 3f);
                     playSound(SoundEvents.SLIME_SQUISH, 1f, 0.4f);
@@ -132,15 +132,16 @@ public class SmokerInfected extends Infected {
 
     @Override
     public void die(DamageSource s) {
+        boolean again = dead;
         super.die(s);
         setVictim(-1);
-        if (!(level() instanceof ServerLevel sl)) return;
+        if (again || !dead || !(level() instanceof ServerLevel sl)) return;
         AreaEffectCloud c = new AreaEffectCloud(sl, getX(), getY() + 0.2, getZ());
         c.setRadius(4f);
         c.setDuration(200);
         c.setWaitTime(0);
         c.setRadiusPerTick(-0.008f);
-        c.setParticle(ParticleTypes.LARGE_SMOKE);
+        c.setParticle(ParticleTypes.SMOKE);
         c.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 50));
         c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50));
         sl.addFreshEntity(c);

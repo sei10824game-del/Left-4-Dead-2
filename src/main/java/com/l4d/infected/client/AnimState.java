@@ -122,6 +122,9 @@ final class AnimState {
         if (js.length > 0 && (dt > 0 || fresh)) jiggle((float) dx, (float) dy, (float) dz, s, c, dt);
     }
 
+    /** a frozen frame of a clip, for bodies that are not entities. */
+    void still(String clip, float t) { rig.clip(clip, 0).sample(t, pose); solve(0, 0, 0); }
+
     private static float smooth(float x, float a, float b) { float t = Mth.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
     /** dst -> src by w; legs and pelvis by wl. */

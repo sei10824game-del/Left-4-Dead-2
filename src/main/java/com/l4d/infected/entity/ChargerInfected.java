@@ -67,6 +67,7 @@ public class ChargerInfected extends Infected {
         LivingEntity v = Grip.resolve(this, entityData.get(VICTIM));
         if (v == null && carrying()) setVictim(-1);
         if (id != CHARGE) setDeltaMovement(getDeltaMovement().multiply(id == SKID ? 0.6 : 0, 1, id == SKID ? 0.6 : 0));
+        if (v != null && (id == STUN || id == POUND) && !Grip.free(v, holdPoint(1.4, 0.05))) setDeltaMovement(dir().scale(-0.14).add(0, getDeltaMovement().y, 0)); // backs off a wall to get room for the pounding
         switch (id) {
             case WINDUP -> {
                 LivingEntity tg = getTarget();
@@ -80,14 +81,14 @@ public class ChargerInfected extends Infected {
             }
             case CHARGE -> charge(v, t);
             case STUN -> {
-                if (v != null) Grip.place(v, holdPoint(1.3, 0));
+                if (v != null) Grip.place(this, v, holdPoint(1.3, 0));
                 if (t == actionLen()) { if (v != null) startAction(POUND, 0); }
             }
             case POUND -> {
                 if (v == null || !v.isAlive()) { setVictim(-1); endAction(); return; }
                 lockYaw(lockedYaw);
                 int c = t % POUND_PERIOD;
-                Grip.place(v, holdPoint(1.4, poundLift(c / (float) POUND_PERIOD) * 1.8));
+                Grip.place(this, v, holdPoint(1.4, poundLift(c / (float) POUND_PERIOD) * 1.8));
                 if (c == 3) playSound(SoundEvents.RAVAGER_ATTACK, 1f, 0.7f);
                 if (c == POUND_HIT) {
                     v.hurt(damageSources().mobAttack(this), dmg() * 0.5f);
@@ -110,7 +111,7 @@ public class ChargerInfected extends Infected {
         if (t % 2 == 0) dust(position(), 4, 0.4);
         if (t % 6 == 0) playSound(SoundEvents.RAVAGER_STEP, 1f, 0.9f);
         if (v != null) {
-            Grip.place(v, holdPoint(0.9, 0.5));
+            Grip.place(this, v, holdPoint(0.9, 0.5));
             if (++carryTicks > 30) { startAction(POUND, 0); return; }
         }
         final LivingEntity vv = v;

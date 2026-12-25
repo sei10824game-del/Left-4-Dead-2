@@ -67,7 +67,7 @@ public abstract class BloaterBase extends Infected {
         } else if (id == BURP && t == 9) {
             playSound(SoundEvents.PLAYER_BURP, 1.6f, 0.4f + random.nextFloat() * 0.15f);
             Vec3 m = mouth();
-            ((ServerLevel) level()).sendParticles(ParticleTypes.SNEEZE, m.x, m.y, m.z, 6, 0.15, 0.1, 0.15, 0.02);
+            ((ServerLevel) level()).sendParticles(L4D.BILE.get(), m.x, m.y, m.z, 8, 0.1, 0.1, 0.1, 0.08);
         } else super.onActionTick(id, t);
     }
 
@@ -77,10 +77,10 @@ public abstract class BloaterBase extends Infected {
         ServerLevel sl = (ServerLevel) level();
         Vec3 dir = getViewVector(1f), m = mouth();
         float strength = t < SPRAY_END - 8 ? 1f : (SPRAY_END - t) / 8f; // tapers off at the end
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 12; i++) {
             Vec3 d = dir.add(random.nextGaussian() * 0.11, random.nextGaussian() * 0.08 - 0.06, random.nextGaussian() * 0.11).normalize();
             double v = (0.35 + random.nextFloat() * 0.35) * strength;
-            sl.sendParticles(i % 3 == 0 ? ParticleTypes.ITEM_SLIME : ParticleTypes.SNEEZE, m.x, m.y, m.z, 0, d.x, d.y, d.z, v);
+            sl.sendParticles(L4D.BILE.get(), m.x, m.y, m.z, 0, d.x, d.y, d.z, v);
         }
         if (t % 6 == 0) playSound(SoundEvents.SLIME_SQUISH, 1f, 0.5f + random.nextFloat() * 0.2f);
         if (t % 2 != 0) return;
@@ -156,7 +156,8 @@ public abstract class BloaterBase extends Infected {
     private void pop(ServerLevel sl) {
         Vec3 c = position().add(0, getBbHeight() * 0.55, 0);
         sl.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 3, 0.5, 0.4, 0.5, 0);
-        sl.sendParticles(ParticleTypes.SNEEZE, c.x, c.y, c.z, 140, 0.4, 0.4, 0.4, 0.45);
+        sl.sendParticles(L4D.BILE.get(), c.x, c.y, c.z, 260, 0.4, 0.4, 0.4, 0.32);
+        sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState()), c.x, c.y, c.z, 60, 0.4, 0.4, 0.4, 0.3);
         sl.sendParticles(ParticleTypes.ITEM_SLIME, c.x, c.y, c.z, 90, 0.9, 0.6, 0.9, 0.35);
         sl.sendParticles(ParticleTypes.DAMAGE_INDICATOR, c.x, c.y, c.z, 12, 0.6, 0.4, 0.6, 0.2);
         playSound(SoundEvents.GENERIC_EXPLODE, 1.3f, 1.35f);

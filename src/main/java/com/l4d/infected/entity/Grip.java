@@ -1,6 +1,7 @@
 package com.l4d.infected.entity;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -24,8 +25,22 @@ final class Grip {
     /** person-sized and not a boss: something that can be dragged / carried. */
     static boolean grabbable(LivingEntity e) { return e.getBbWidth() <= 1.5f && e.getBbHeight() <= 2.6f && e.canChangeDimensions(); }
 
+    static boolean free(LivingEntity v, Vec3 p) { return v.level().noCollision(v, v.getDimensions(v.getPose()).makeBoundingBox(p).deflate(0.03)); }
+
+    /** never push a victim into blocks: slide the point back towards its holder, then down to the holder's feet. */
+    private static Vec3 clear(Entity owner, LivingEntity v, Vec3 p) {
+        Vec3 o = owner.position();
+        for (double y : new double[]{p.y, o.y + (p.y - o.y) / 2, o.y + 0.05})
+            for (int i = 0; i <= 5; i++) {
+                Vec3 q = new Vec3(Mth.lerp(i / 5.0, p.x, o.x), y, Mth.lerp(i / 5.0, p.z, o.z));
+                if (free(v, q)) return q;
+            }
+        return o;
+    }
+
     /** move the victim to a point; players get a teleport that leaves their camera rotation alone. */
-    static void place(LivingEntity v, Vec3 p) {
+    static void place(Entity owner, LivingEntity v, Vec3 p) {
+        p = clear(owner, v, p);
         if (v.isPassenger()) v.stopRiding();
         if (v instanceof ServerPlayer sp && sp.connection != null) sp.connection.teleport(p.x, p.y, p.z, 0, 0, EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
         else v.moveTo(p.x, p.y, p.z, v.getYRot(), v.getXRot());

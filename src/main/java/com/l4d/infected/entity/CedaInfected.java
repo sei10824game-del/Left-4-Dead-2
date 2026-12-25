@@ -31,7 +31,7 @@ public class CedaInfected extends CommonInfected {
         if (t >= 12 && t < 18) {                       // sustained exhale in a forward cone
             Vec3 f = facing();
             if (level() instanceof net.minecraft.server.level.ServerLevel sl)
-                sl.sendParticles(ParticleTypes.SNEEZE, getX() + f.x, getEyeY() - 0.2, getZ() + f.z, 3, 0.25, 0.15, 0.25, 0.08);
+                sl.sendParticles(AcidSpit.ACID_DUST, getX() + f.x * (0.6 + 0.35 * (t - 11)), getEyeY() - 0.2, getZ() + f.z * (0.6 + 0.35 * (t - 11)), 12, 0.12 + 0.07 * (t - 11), 0.12 + 0.03 * (t - 11), 0.12 + 0.07 * (t - 11), 0);
             if (t == 12) { playSound(SoundEvents.CAMPFIRE_CRACKLE, 1f, 0.5f); hitTarget(0.8f); }
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.5, 1, 3.5), Infected::isEnemy))
                 if (new Vec3(e.getX() - getX(), 0, e.getZ() - getZ()).normalize().dot(f) > 0.5) e.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));

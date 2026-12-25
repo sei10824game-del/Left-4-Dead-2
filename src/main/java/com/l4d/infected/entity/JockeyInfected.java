@@ -24,7 +24,7 @@ public class JockeyInfected extends Infected {
 
     @Override protected void registerActionGoals() { goalSelector.addGoal(2, new LeapGoal()); }
     @Override protected float voicePitch() { return 1.5f + random.nextFloat() * 0.3f; }
-    @Override public double getMyRidingOffset() { return 0.3; }
+    @Override public double getMyRidingOffset() { return -0.5; }   // sits on the shoulders, legs around the neck
     @Override public boolean canBeLeashed(net.minecraft.world.entity.player.Player p) { return false; }
 
     class LeapGoal extends Goal {

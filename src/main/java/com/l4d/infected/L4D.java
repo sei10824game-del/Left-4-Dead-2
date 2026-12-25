@@ -30,6 +30,8 @@ import java.util.function.Supplier;
 public class L4D {
     public static final String ID = "l4dinfected";
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
+    static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, ID);
+    public static final RegistryObject<net.minecraft.core.particles.SimpleParticleType> BILE = PARTICLES.register("bile", () -> new net.minecraft.core.particles.SimpleParticleType(false));
     static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     /** every infected entry (for attributes / spawn placement / eggs). */
@@ -89,6 +91,7 @@ public class L4D {
     public L4D() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
+        PARTICLES.register(bus);
         ITEMS.register(bus);
         TABS.register(bus);
         bus.addListener(L4D::attributes);
