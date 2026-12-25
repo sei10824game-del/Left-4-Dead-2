@@ -32,18 +32,14 @@ public class SmokerInfected extends Infected {
     /** tick of the TONGUE action on which the tongue arrives (model + renderer use the same frame). */
     public static final int TONGUE_LEN = 18, TONGUE_HIT = 11, CHOKE_PERIOD = 20;
     static final double RANGE = 15;
-    static final EntityDataAccessor<Integer> VICTIM = SynchedEntityData.defineId(SmokerInfected.class, EntityDataSerializers.INT);
 
     int tongueCooldown = 40, noSight;
 
     public SmokerInfected(EntityType<? extends SmokerInfected> t, Level l) { super(t, l); }
     public static AttributeSupplier.Builder attrs() { return baseAttrs(250, 4, 0.25); }
 
-    @Override
-    protected void defineSynchedData() { super.defineSynchedData(); entityData.define(VICTIM, -1); }
     /** entity the tongue is attached to / flying at (client: may be null if not loaded). */
     public Entity victim() { int id = entityData.get(VICTIM); return id < 0 ? null : level().getEntity(id); }
-    void setVictim(int id) { entityData.set(VICTIM, id); }
     boolean tethered() { return action() == PULL || action() == CHOKE; }
 
     @Override

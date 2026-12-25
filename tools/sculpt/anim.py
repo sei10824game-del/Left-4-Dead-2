@@ -32,8 +32,10 @@ class Clip:
     def __init__(s, keys, n=None, loop=False, lag=1., stride=0., mods=(), upper=False, ticks=None, fin=2.5, fout=4., rate=1.):
         s.loop, s.lag, s.stride, s.mods, s.upper, s.fin, s.fout = loop, lag, stride, mods, upper, fin, fout; s.n = n or int(keys[-1][0]); s.ticks = ticks or s.n; T = {}; cur = dict(REST)
         first = dict(keys[0][1])
-        for t, p in keys:
-            for k, v in p.items(): T.setdefault(k, []).append((t, v))
+        chs = {k for _, p in keys for k in p}
+        for t, p in keys:   # a channel a key leaves out is at rest there; IK targets instead flow on between the keys that name them
+            for k in chs:
+                if k in p or not k.startswith(('at_', 'pole_')): T.setdefault(k, []).append((t, p.get(k, REST.get(k, (0., 0., 0.)))))
         s.ch = {}
         for k, kv in T.items():
             t = np.array([a for a, _ in kv], float); v = np.array([np.atleast_1d(b) for _, b in kv], float)
@@ -47,7 +49,7 @@ class Clip:
         p = dict(REST)
         for k, f in s.ch.items():
             b = k[:-2] if k[-2:] in ('_l', '_r') else k; x = t - LAG.get(b, 0) * s.lag
-            r = getattr(f, 'rng', None); x = np.clip(x, *r) if r else x; v = f(x); p[k] = float(v[0]) if np.ndim(REST.get(k, 0.)) == 0 else np.asarray(v)
+            r = getattr(f, 'rng', None); x = np.clip(x, *r) if r else x; v = f(x); p[k] = np.asarray(v) if len(np.atleast_1d(v)) > 1 else float(np.atleast_1d(v)[0])
         for m in s.mods: m(p, t)
         return p
 PchipInterpolator.rng = None
@@ -79,9 +81,24 @@ def mixr(A, B, w):
 def two_bone(p, tgt, l1, l2, pole):
     d = tgt - p; L = np.clip(np.linalg.norm(d), abs(l1 - l2) + .05, (l1 + l2) * .9985); u = unit(d); pole = unit(pole - u * (pole @ u)); a = (l1 * l1 - l2 * l2 + L * L) / (2 * L); h = np.sqrt(max(l1 * l1 - a * a, 0)); m = p + u * a + pole * h; return m, p + u * L
 
+def floor(P, f, g, l1, l2, me, mw):
+    """keep elbow/knee and wrist/ankle above the ground: slide the limb along the floor instead of through it"""
+    E = P + f @ [0, -l1, 0]; W = E + g @ [0, -l2, 0]
+    if E[1] >= me and W[1] >= mw: return f, g
+    T = np.array([W[0], max(W[1], mw), W[2]]); mid = (P + T) / 2; pole = E - mid; up = np.array([0, 1., 0]); out = np.array([pole[0], 0, pole[2]]) + unit(np.cross(up, T - P)) * .3
+    for w in np.linspace(0, 1, 11):
+        for q in (pole * (1 - w) + unit(out) * w * l1, pole * (1 - w) + (unit(out) + up * w) * w * l1): 
+            m, e = two_bone(P, T, l1, l2, q)
+            if m[1] >= me: f2 = minrot(f @ [0, -1, 0], m - P) @ f; g2 = minrot(g @ [0, -1, 0], e - m) @ g; return f2, g2
+    m, e = two_bone(P, T, l1, l2, up); return minrot(f @ [0, -1, 0], m - P) @ f, minrot(g @ [0, -1, 0], e - m) @ g
+def level(M, off, X, m, ext):
+    """tilt a hand/foot so its tip stays above height m"""
+    d = M @ off * ext; L = np.linalg.norm(d); need = m - X[1]
+    if d[1] >= need or need >= L * .95: return M
+    h = np.array([d[0], 0, d[2]]); h = unit(h) if np.linalg.norm(h) > 1e-3 else unit(np.array([M[0, 2], 0, M[2, 2]])); y = np.clip(need, -L, L); return minrot(d, h * np.sqrt(max(L * L - y * y, 1e-6)) + np.array([0, y, 0])) @ M
 def solve(rig, p):
     """-> {bone: world rotation}, {bone: world position}; extra bones may be posed with '@bone': [pitch,yaw,roll]"""
-    G, X = {}, {}; rp = rig.pos; par = {n: (rig.names[rig.parent[n]] if rig.parent[n] >= 0 else None) for n in rig.names}; S = {}
+    G, X = {}, {}; rp = rig.pos; kf = rig.pos['head'][1] / 27; par = {n: (rig.names[rig.parent[n]] if rig.parent[n] >= 0 else None) for n in rig.names}; S = {}
     def place(b): a = par[b]; X[b] = rp[b] + p['hip'] if a is None else X[a] + G[a] @ (rp[b] - rp[a])
     for b in rig.names:
         place(b); a = par[b]; PG = np.eye(3) if a is None else G[a]; n, sd = (b[:-2], b[-2:]) if b[-2:] in ('_l', '_r') else (b, ''); s = 1 if sd == '_l' else -1
@@ -93,18 +110,18 @@ def solve(rig, p):
             v = p[b]; A = minrot(rp['fore' + sd] - rp[b], (0, -1, 0)); f = PG @ rx(-v[0]) @ rz(s * v[1]) @ ry(-s * v[2]); A2 = minrot(rp['hand' + sd] - rp['fore' + sd], (0, -1, 0)); g = f @ rx(-p['el' + sd]) @ ry(-s * p['fo' + sd]); w = p['ik' + sd]
             if w > 0:
                 l1, l2 = np.linalg.norm(rp['fore' + sd] - rp[b]), np.linalg.norm(rp['hand' + sd] - rp['fore' + sd]); m, e = two_bone(X[b], np.asarray(p['at' + sd], float), l1, l2, np.asarray(p['pole' + sd], float) + 1e-3); hinge = -(np.asarray(p['pole' + sd]) + 1e-3); f2 = basis(m - X[b], hinge); g2 = basis(e - m, hinge) @ ry(-s * p['fo' + sd]); f, g = mixr(f, f2, w), mixr(g, g2, w)
-            G[b] = f @ A; S['fore' + sd] = g @ A2; S['hand' + sd] = g
+            K_, F_ = 'fore' + sd, 'hand' + sd; f, g = floor(X[b], f, g, np.linalg.norm(rp[K_] - rp[b]), np.linalg.norm(rp[F_] - rp[K_]), kf * .9, kf * .8); G[b] = f @ A; S[K_] = g @ A2; S[F_] = g
         elif n == 'fore': G[b] = S[b]
-        elif n == 'hand': A = minrot(rp['fing' + sd] - rp[b], (0, -1, 0)); v = p['ha' + sd]; S[b] = S[b] @ rx(-v[1]) @ rz(-s * v[0]) @ ry(-s * v[2]); G[b] = S[b] @ A
+        elif n == 'hand': A = minrot(rp['fing' + sd] - rp[b], (0, -1, 0)); v = p['ha' + sd]; S[b] = S[b] @ rx(v[1]) @ rz(-s * v[0]) @ ry(-s * v[2]); G[b] = level(S[b] @ A, rp['fing' + sd] - rp[b], X[b], kf * .45, 1.9)
         elif n == 'fing': G[b] = G['hand' + sd] @ rz(-s * p['grip' + sd])
         elif n == 'thumb': G[b] = G['hand' + sd] @ rx(p['grip' + sd] * .35 + p['thumb' + sd]) @ rz(-s * p['grip' + sd] * .3)
         elif n == 'leg':
             K, F = 'shin' + sd, 'foot' + sd; v = p[b]; A = minrot(rp[K] - rp[b], (0, -1, 0)); A2 = minrot(rp[F] - rp[K], (0, -1, 0)); fk = p['fk' + sd]
             f = PG @ rx(-v[0]) @ rz(s * v[1]) @ ry(s * v[2]); g = f @ rx(p['kn' + sd]); r_ = p['footr' + sd]; fr = ry(s * r_[1]) @ rx(r_[0]) @ rz(-s * r_[2]); fkf = g @ rx(r_[0]) @ rz(-s * r_[2])
             if fk < 1:
-                l1, l2 = np.linalg.norm(rp[K] - rp[b]), np.linalg.norm(rp[F] - rp[K]); yaw = p['hipr'][1] * .5 + s * (p['knee' + sd] + r_[1] * .6); pole = ry(yaw) @ np.array([0, .05, 1.]); m, e = two_bone(X[b], rp[F] + np.asarray(p['foot' + sd], float), l1, l2, pole); f2 = basis(m - X[b], pole); g2 = basis(e - m, pole); f, g, fr = mixr(f2, f, fk), mixr(g2, g, fk), mixr(fr, fkf, fk)
+                l1, l2 = np.linalg.norm(rp[K] - rp[b]), np.linalg.norm(rp[F] - rp[K]); yaw = p['hipr'][1] * .5 + s * (p['knee' + sd] + r_[1] * .6); pole = ry(yaw) @ np.array([0, .05, 1.]); tg = rp[F] + np.asarray(p['foot' + sd], float); ball = rp['toe' + sd] - rp[F]; tg = tg + [0, max(0, rp['toe' + sd][1] - tg[1] - (fr @ ball)[1]), 0]; m, e = two_bone(X[b], tg, l1, l2, pole); f2 = basis(m - X[b], pole); g2 = basis(e - m, pole); f, g, fr = mixr(f2, f, fk), mixr(g2, g, fk), mixr(fr, fkf, fk)
             else: fr = fkf
-            G[b] = f @ A; S[K] = g @ A2; S[F] = fr
+            f, g = floor(X[b], f, g, np.linalg.norm(rp[K] - rp[b]), np.linalg.norm(rp[F] - rp[K]), kf * 1.0, kf * 1.0) if fk > 0 else (f, g); G[b] = f @ A; S[K] = g @ A2; S[F] = level(fr, rp['toe' + sd] - rp[F], X[b] + f @ [0, -np.linalg.norm(rp[K] - rp[b]), 0] + g @ [0, -np.linalg.norm(rp[F] - rp[K]), 0], kf * .5, 1.7) if fk > 0 else fr
         elif n in ('shin', 'foot'): G[b] = S[b]
         elif n == 'toe': G[b] = G['foot' + sd] @ rx(-p['toe' + sd])
         else: G[b] = PG @ eul(p.get('@' + b, (0, 0, 0)))

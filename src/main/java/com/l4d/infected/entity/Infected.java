@@ -35,8 +35,16 @@ public abstract class Infected extends Monster {
     static final EntityDataAccessor<Integer> ACTION_LEN = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     static final EntityDataAccessor<Boolean> ALT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
+    /** entity id of whoever we hold / pin / drag, -1 = nobody. */
+    static final EntityDataAccessor<Integer> VICTIM = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
+    /** client: victim id -> its captor, so the victim's renderer can bend it. */
+    public static final java.util.Map<Integer, Infected> HELD = new java.util.HashMap<>();
 
     public int actionTick;
+    /** tickCount at which the action began: tells two identical actions in a row apart. */
+    public int actionStart;
+    /** client: the renderer's animation player. */
+    public Object anim;
     protected int clawCooldown;
 
     protected Infected(EntityType<? extends Infected> t, Level l) {
@@ -58,12 +66,13 @@ public abstract class Infected extends Monster {
         entityData.define(ACTION_LEN, 0);
         entityData.define(ALT, false);
         entityData.define(VARIANT, 0);
+        entityData.define(VICTIM, -1);
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (key == ACTION) actionTick = 0;
+        if (key == ACTION) { actionTick = 0; actionStart = tickCount; }
     }
 
     // ---------- action API ----------
@@ -73,6 +82,17 @@ public abstract class Infected extends Monster {
     public boolean alt() { return entityData.get(ALT); }
     public int variant() { return entityData.get(VARIANT); }
     public void setVariant(int v) { entityData.set(VARIANT, v); }
+    public int heldId() { return entityData.get(VICTIM); }
+    void setVictim(int id) { entityData.set(VICTIM, id); }
+    // ---------- what the animation player asks ----------
+    /** clip played while standing still. */
+    public String idleClip() { return "idle"; }
+    /** 0..1: how much the head follows the look direction. */
+    public float lookWeight() { return 1; }
+    /** alt() names the hand of this action (otherwise the mirrored clip is picked at random). */
+    public boolean altPicksHand(int id) { return id == CLAW; }
+    @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(getBbWidth() + 0.5); }
+
     /** ticks since the action began (smooth). */
     public float actionTime(float pt) { return actionTick + pt; }
     /** 0..1 over the action length (clamped; 0 when len unlimited). */
@@ -102,6 +122,7 @@ public abstract class Infected extends Monster {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide && heldId() >= 0) HELD.put(heldId(), this);
         if (clawCooldown > 0) clawCooldown--;
         int a = action();
         if (a != NONE) {
@@ -113,6 +134,15 @@ public abstract class Infected extends Monster {
             actionTick++;
         }
     }
+
+    // ---------- death: the body falls (clip), lies there for a moment, then goes up in smoke ----------
+    protected int corpseTicks() { return 46; }
+    @Override
+    protected void tickDeath() {
+        if (++deathTime >= corpseTicks() && !level().isClientSide && !isRemoved()) { level().broadcastEntityEvent(this, (byte) 60); remove(RemovalReason.KILLED); }
+    }
+    @Override
+    public void die(DamageSource s) { super.die(s); if (!level().isClientSide && isDeadOrDying()) { endAction(); setVictim(-1); } }
 
     // ---------- combat helpers ----------
     public double reach() { return 2.0 + getBbWidth() * 0.5; }
@@ -204,7 +234,7 @@ public abstract class Infected extends Monster {
         goalSelector.addGoal(1, new BreakDoorGoal(this, d -> true));
         registerActionGoals();
         goalSelector.addGoal(4, new InfectedMelee(this));
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.55));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12f));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, Infected.class).setAlertOthers());
@@ -234,7 +264,11 @@ public abstract class Infected extends Monster {
             LivingEntity t = m.getTarget();
             if (t == null) return;
             m.getLookControl().setLookAt(t, 30, 30);
-            if (m.action() == CLAW) { m.getNavigation().stop(); return; }
+            if (m.action() == CLAW) {                     // swings on the move: keeps closing in on a victim that runs
+                if (m.distanceTo(t) < (m.getBbWidth() + t.getBbWidth()) * 0.5 + 0.7) m.getNavigation().stop();
+                else if (--repath <= 0) { repath = 4; m.getNavigation().moveTo(t, m.moveSpeedMul()); }
+                return;
+            }
             if (m.busy()) return;
             if (--repath <= 0) { repath = 4 + m.random.nextInt(4); m.getNavigation().moveTo(t, m.moveSpeedMul()); }
             if (m.clawCooldown <= 0 && m.inReach(t)) {

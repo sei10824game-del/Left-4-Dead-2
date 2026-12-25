@@ -22,12 +22,10 @@ import java.util.EnumSet;
  * Uncommons add signature attacks (ids 20+) via {@link #chooseAttack} / {@link #actionLength} / {@link #onActionTick}.
  */
 public class CommonInfected extends Infected {
-    public static final int VARIANTS = 6;
+    public static final int VARIANTS = 8;
     public static final int SLAM = 10, LUNGE = 11, STUMBLE = 12, SHOVE = 13, BITE = 14;
     protected int specialCooldown = 40;
     private boolean leapHit;
-    /** client: smoothed 0..1 "aggro run" blend for the model. */
-    public float run, runO;
 
     public CommonInfected(EntityType<? extends CommonInfected> t, Level l) { super(t, l); }
     public static AttributeSupplier.Builder attrs() { return baseAttrs(30, 3, 0.31); }
@@ -116,12 +114,7 @@ public class CommonInfected extends Infected {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) {
-            runO = run;
-            run += ((isAggressive() || isSprinting() ? 1 : 0) - run) * 0.15f;
-            clientFx();
-            return;
-        }
+        if (level().isClientSide) { clientFx(); return; }
         if (specialCooldown > 0) specialCooldown--;
         LivingEntity t = getTarget();
         boolean sprint = runs() && t != null && !busy() && isEnemy(t) && getSensing().hasLineOfSight(t);

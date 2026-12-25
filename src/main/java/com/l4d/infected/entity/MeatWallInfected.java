@@ -32,7 +32,7 @@ public class MeatWallInfected extends Infected {
     public static final int CRACK3_LEN = 40, CRACK3_HIT = 22, CRACK5_LEN = 48, CRACK5_HIT = 28, PULL_LEN = 70, GRAB_LEN = 76;
     private static final double CRACK_SPEED = 1.3, CRACK_RANGE = 30;
 
-    private int rangedCd = 100, victimId = -1, crackT;
+    private int rangedCd = 100, crackT;
     private final List<Vec3> crackDirs = new ArrayList<>();
     private Vec3 crackFrom = Vec3.ZERO;
     private final Set<Integer> cracked = new HashSet<>();
@@ -115,12 +115,12 @@ public class MeatWallInfected extends Infected {
 
     private void grab(int t, LivingEntity tg) {
         if (t == 8) {
-            if (tg != null && inReach(tg) && Grip.grabbable(tg)) { victimId = tg.getId(); playSound(SoundEvents.RAVAGER_ATTACK, 2f, 0.5f); }
-            else { victimId = -1; if (tg != null && hitTarget(1.2f)) launch(tg, 1.2, 0.4); endAction(); return; }
+            if (tg != null && inReach(tg) && Grip.grabbable(tg)) { setVictim(tg.getId()); playSound(SoundEvents.RAVAGER_ATTACK, 2f, 0.5f); }
+            else { setVictim(-1); if (tg != null && hitTarget(1.2f)) launch(tg, 1.2, 0.4); endAction(); return; }
         }
         if (t < 8) return;
-        LivingEntity v = Grip.resolve(this, victimId);
-        if (v == null || !v.isAlive()) { endAction(); return; }
+        LivingEntity v = Grip.resolve(this, heldId());
+        if (v == null || !v.isAlive()) { setVictim(-1); endAction(); return; }
         Vec3 f = Vec3.directionFromRotation(0, yBodyRot);
         if (t < 58) {
             Grip.place(v, position().add(f.x * 2.6, getBbHeight() * (t < 14 ? 0.35 + 0.045 * (t - 8) : 0.62), f.z * 2.6));
@@ -128,7 +128,7 @@ public class MeatWallInfected extends Infected {
         } else if (t == 58) {                                           // overhead hurl
             v.invulnerableTime = 0; v.hurt(damageSources().mobAttack(this), 10f);
             Grip.push(v, new Vec3(f.x * 1.5, 0.7, f.z * 1.5));
-            playSound(SoundEvents.RAVAGER_ROAR, 2f, 0.6f); victimId = -1;
+            playSound(SoundEvents.RAVAGER_ROAR, 2f, 0.6f); setVictim(-1);
         }
     }
 
@@ -191,14 +191,20 @@ public class MeatWallInfected extends Infected {
         Grip.push(e, new Vec3(d.x * h, up, d.z * h));
     }
 
+    /** swells up, bones cracking, and bursts. */
     @Override
-    public void die(DamageSource s) {
-        super.die(s);
-        if (level().isClientSide) return;
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime % 6 == 2 && deathTime < BURST) playSound(deathTime < 20 ? SoundEvents.SLIME_SQUISH : SoundEvents.TURTLE_EGG_CRACK, 2.5f, 0.4f + deathTime * 0.02f);
+        if (!(level() instanceof ServerLevel sl) || isRemoved()) return;
+        if (deathTime == 1) playSound(SoundEvents.RAVAGER_ROAR, 3f, 0.35f);
+        if (deathTime < BURST) sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()), getX(), getY() + 3, getZ(), deathTime / 2, 1.2, 1.6, 1.2, 0.2);
+        if (deathTime != BURST) return;
         level().explode(this, getX(), getY() + getBbHeight() * 0.4, getZ(), 7f, Level.ExplosionInteraction.NONE);
-        if (level() instanceof ServerLevel sl) {
-            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 3, getZ(), 3, 1.5, 1.5, 1.5, 0);
-            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()), getX(), getY() + 3, getZ(), 150, 2, 2.5, 2, 0.4);
-        }
+        sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 3, getZ(), 3, 1.5, 1.5, 1.5, 0);
+        sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()), getX(), getY() + 3, getZ(), 260, 2, 2.5, 2, 0.5);
+        sl.sendParticles(ParticleTypes.CRIMSON_SPORE, getX(), getY() + 3, getZ(), 200, 3, 2.5, 3, 0.1);
+        remove(RemovalReason.KILLED);
     }
+    private static final int BURST = 32;
 }

@@ -105,6 +105,8 @@ public class JockeyInfected extends Infected {
         }
     }
 
+    @Override public int heldId() { return action() == RIDE && getVehicle() != null ? getVehicle().getId() : -1; }
+
     private void dismount() {
         stopRiding();
         setDeltaMovement(random.nextGaussian() * 0.3, 0.45, random.nextGaussian() * 0.3);

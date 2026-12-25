@@ -31,7 +31,6 @@ public class ChargerInfected extends Infected {
     public static final int WINDUP = 2, CHARGE = 3, STUN = 4, POUND = 5, SKID = 6;
     public static final int WINDUP_LEN = 20, STUN_LEN = 40, SKID_LEN = 12, POUND_PERIOD = 16, POUND_HIT = 11;
     static final double SPEED = 0.5, MAX_DIST = 25;
-    static final EntityDataAccessor<Integer> VICTIM = SynchedEntityData.defineId(ChargerInfected.class, EntityDataSerializers.INT);
 
     int chargeCooldown = 60, carryTicks;
     float lockedYaw;
@@ -43,10 +42,7 @@ public class ChargerInfected extends Infected {
         return baseAttrs(600, 8, 0.28).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.ATTACK_KNOCKBACK, 1.4);
     }
 
-    @Override
-    protected void defineSynchedData() { super.defineSynchedData(); entityData.define(VICTIM, -1); }
     public boolean carrying() { return entityData.get(VICTIM) >= 0; }
-    void setVictim(int id) { entityData.set(VICTIM, id); }
 
     /** height of the fist (0 ground .. 1 overhead) over one pound cycle u in [0,1); shared by server + model. */
     public static float poundLift(float u) {
@@ -175,8 +171,6 @@ public class ChargerInfected extends Infected {
         if (chargeCooldown > 0) chargeCooldown--;
     }
 
-    @Override
-    public void die(DamageSource s) { super.die(s); setVictim(-1); }
 
     @Override protected float voicePitch() { return 0.55f + random.nextFloat() * 0.1f; }
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.RAVAGER_AMBIENT; }

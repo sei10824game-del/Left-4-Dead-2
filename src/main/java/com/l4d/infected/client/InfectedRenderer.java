@@ -2,42 +2,69 @@ package com.l4d.infected.client;
 
 import com.l4d.infected.L4D;
 import com.l4d.infected.entity.Infected;
+import com.l4d.infected.entity.SmokerInfected;
+import com.l4d.infected.entity.TankInfected;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
-import java.util.function.Function;
-
+/** Mesh, texture and glow map are found by name: NAME, or NAME_0 .. NAME_(variants-1). */
 public class InfectedRenderer<T extends Infected> extends MobRenderer<T, InfectedModel<T>> {
-    private final Function<T, ResourceLocation> tex;
+    private final ResourceLocation[] tex;
     private final float scale;
 
-    /** texture(s): textures/entity/NAME.png (variant: NAME_N.png when variants>0); optional glowing NAME_eyes.png */
-    public InfectedRenderer(EntityRendererProvider.Context c, InfectedModel<T> m, String name, float shadow, float scale, int variants) {
-        super(c, m, shadow);
+    public InfectedRenderer(EntityRendererProvider.Context c, String name, float shadow, float scale, int variants) {
+        super(c, new InfectedModel<>(rigs(c, name, variants), scale), shadow);
         this.scale = scale;
-        ResourceLocation[] t = new ResourceLocation[Math.max(1, variants)];
-        for (int i = 0; i < t.length; i++)
-            t[i] = new ResourceLocation(L4D.ID, "textures/entity/" + name + (variants > 0 ? "_" + i : "") + ".png");
-        tex = e -> t[Math.floorMod(e.variant(), t.length)];
-        ResourceLocation eyes = new ResourceLocation(L4D.ID, "textures/entity/" + name + "_eyes.png");
-        if (Minecraft.getInstance().getResourceManager().getResource(eyes).isPresent())
-            addLayer(new RenderLayer<>(this) {
-                @Override
-                public void render(PoseStack ps, MultiBufferSource b, int light, T e, float ls, float la, float pt, float age, float yaw, float pitch) {
-                    VertexConsumer vc = b.getBuffer(RenderType.eyes(eyes));
-                    getParentModel().renderToBuffer(ps, vc, 0xF00000, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
-                }
-            });
+        tex = new ResourceLocation[Math.max(1, variants)];
+        ResourceLocation[] glow = new ResourceLocation[tex.length];
+        for (int i = 0; i < tex.length; i++) {
+            String n = "textures/entity/" + name + (variants > 0 ? "_" + i : "");
+            tex[i] = new ResourceLocation(L4D.ID, n + ".png");
+            glow[i] = new ResourceLocation(L4D.ID, n + "_glow.png");
+        }
+        addLayer(new RenderLayer<>(this) {
+            @Override
+            public void render(PoseStack ps, MultiBufferSource b, int light, T e, float ls, float la, float pt, float age, float yaw, float pitch) {
+                if (!e.isInvisible() && getParentModel().glows()) getParentModel().glow(ps, b.getBuffer(RenderType.eyes(glow[Math.floorMod(e.variant(), glow.length)])));
+            }
+        });
     }
 
-    @Override public ResourceLocation getTextureLocation(T e) { return tex.apply(e); }
+    private static Rig[] rigs(EntityRendererProvider.Context c, String name, int variants) {
+        Rig[] r = new Rig[Math.max(1, variants)];
+        for (int i = 0; i < r.length; i++) r[i] = new Rig(c.getResourceManager(), name + (variants > 0 ? "_" + i : ""));
+        return r;
+    }
+
+    @Override public ResourceLocation getTextureLocation(T e) { return tex[Math.floorMod(e.variant(), tex.length)]; }
     @Override protected void scale(T e, PoseStack ps, float pt) { ps.scale(scale, scale, scale); }
+    @Override protected float getFlipDegrees(T e) { return 0; }                    // the death clips do the falling
+    @Override public boolean shouldRender(T e, Frustum f, double x, double y, double z) { return super.shouldRender(e, f, x, y, z) || e.heldId() >= 0 && e.distanceToSqr(x, y, z) < 64 * 64; }
+
+    @Override
+    public void render(T e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
+        super.render(e, yaw, pt, ps, buf, light);
+        AnimState s = model.state;
+        if (s == null || !e.isAlive()) return;
+        float body = Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot);
+        if (e instanceof SmokerInfected k) Tongue.render(k, s, body, pt, ps, buf, light);
+        if (e instanceof TankInfected && e.action() == TankInfected.THROW) {
+            float t = e.actionTime(pt);
+            if (t > 9 && t < TankInfected.THROW_REL) {                             // the boulder it just ripped out of the ground
+                Vec3 p = s.point(s.rig.bone("fing_l"), -1, -1.5f, 0, body).add(s.point(s.rig.bone("fing_r"), 1, -1.5f, 0, body)).scale(.5);
+                ps.pushPose();
+                ps.translate(p.x, Math.max(p.y, .45 * Math.min(1, (t - 9) / 5) - .2), p.z);
+                TankRockRenderer.rock(ps, buf, light, e.getId() * 47, t * 1.5f);
+                ps.popPose();
+            }
+        }
+    }
 }

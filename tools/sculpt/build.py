@@ -18,7 +18,7 @@ def one_(n):
     if r['glow'] is not None: q(r['glow']).save(f'{ASSET}/textures/entity/{n}_glow.png', optimize=True)
     print(f'{n}: verts {len(r["pos"])} quads {[len(l) for l in r["lods"]]} glow {0 if r["gquads"] is None else len(r["gquads"])} tex {r["img"].shape[1]}x{r["img"].shape[0]} {time.time() - t:.1f}s', flush=True); preview(r, n); return r
 def preview(r, n):
-    J = r['rig']; top = r['pos'][:, 1].max(); wd = np.abs(r['pos'][:, 0]).max(); k = min(17 * 31 / top, 200 / max(wd, 1)); c = (0, top / 2, 0); h = J['head'] + [0, 2.3 * (top / 31) ** .5, 0]
+    J = r['rig']; top = r['pos'][:, 1].max(); wd = np.abs(r['pos'][:, 0]).max(); k = min(17 * 31 / top, 200 / max(wd, 1)); c = (0, top / 2, 0); h = J.pos.get('head', np.zeros(3)) + [0, 2.3 * (top / 31) ** .5, 0]
     ims = [view.render(r, yaw=a, px=k, centre=c) for a in (-25, 65, 180)] + [view.render(r, yaw=a, px=k * 4, centre=h, W=420, H=320, pitch=2) for a in (0, -50)]
     o = Image.new('RGB', (1680, 640)); [o.paste(i, (j * 420, 0)) for j, i in enumerate(ims[:3])]; o.paste(ims[3], (1260, 0)); o.paste(ims[4], (1260, 320)); o.save(f'{PV}/{n}.png')
 if __name__ == '__main__':

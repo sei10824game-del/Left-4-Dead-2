@@ -61,7 +61,7 @@ def weights(m, P, tau=.55):
         if l.base or l.bone: continue
         for op, p, k, b in l.ops:
             if op != '+' or b is None: continue
-            d = p[0](P); i = names.index(b); D[:, i] = np.minimum(D[:, i], d)
+            d = p[0](P); i = names.index(b); D[:, i] = np.fmin(D[:, i], d)
     W = np.exp(-np.clip(D - D.min(1, keepdims=True), 0, 30) / tau)
     # only the dominant bone's neighbourhood may contribute (keeps hands from dragging the thigh)
     dom = W.argmax(1); W *= m.rig.near[dom]
@@ -184,10 +184,10 @@ def utf(s): b = s.encode(); return struct.pack('>H', len(b)) + b
 def export(r, path):
     rig = r['rig']; o = [struct.pack('>B', len(rig.names))]
     for n in rig.names: o.append(utf(n) + struct.pack('>b3f', rig.parent[n], *rig.pos[n]))
-    W = r['W']; top = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, top, 1); w = w / w.sum(1, keepdims=True); w[w < .04] = 0; w = w / w.sum(1, keepdims=True); wb = np.round(w * 255).astype(np.uint8)
+    W = r['W']; W = np.pad(W, ((0, 0), (0, max(0, 4 - W.shape[1])))); top = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, top, 1); w = w / w.sum(1, keepdims=True); w[w < .04] = 0; w = w / w.sum(1, keepdims=True); wb = np.round(w * 255).astype(np.uint8)
     n = len(r['pos']); o.append(struct.pack('>H', n))
     o.append(r['pos'].astype('>f4').tobytes()); o.append(np.round(np.clip(r['nor'], -1, 1) * 127).astype('i1').tobytes()); o.append(r['uv'].astype('>f4').tobytes())
-    o.append(top.astype('u1').tobytes()); o.append(wb.tobytes())
+    o.append(np.minimum(top, len(rig.names) - 1).astype("u1").tobytes()); o.append(wb.tobytes())
     ls = r['lods'] + ([r['gquads']] if r['gquads'] is not None else [np.zeros((0, 4), int)])
     for q in ls: o.append(struct.pack('>I', len(q)) + q.astype('>u2').tobytes())
     open(path, 'wb').write(b''.join(o))

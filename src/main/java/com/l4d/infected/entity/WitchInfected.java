@@ -45,10 +45,17 @@ public class WitchInfected extends Infected {
     private int calmTimer, growlCd;
     private Vec3 scene = Vec3.ZERO;
 
-    public WitchInfected(EntityType<? extends WitchInfected> t, Level l) { super(t, l); xpReward = 50; }
+    public WitchInfected(EntityType<? extends WitchInfected> t, Level l) { super(t, l); xpReward = 50; refreshDimensions(); }
     public static AttributeSupplier.Builder attrs() {
         return baseAttrs(HEALTH, 18, 0.42).add(Attributes.ATTACK_KNOCKBACK, 0).add(Attributes.KNOCKBACK_RESISTANCE, 0.6);
     }
+
+    @Override public String idleClip() { return mode() == ENRAGED ? "rage" : mode() == LEAVING ? "stand" : startle() > 0.35f ? "startle" : "idle"; }
+    @Override public float lookWeight() { return mode() == ENRAGED ? 1 : 0; }
+    @Override public boolean altPicksHand(int id) { return id == RAKE; }
+    /** curled up on the ground she is a small target. */
+    @Override public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose p) { return mode() == SITTING ? net.minecraft.world.entity.EntityDimensions.scalable(0.75f, 0.95f) : super.getDimensions(p); }
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (k == MODE) refreshDimensions(); }
 
     @Override
     protected void defineSynchedData() {

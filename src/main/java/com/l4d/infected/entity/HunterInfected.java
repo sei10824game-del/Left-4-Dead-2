@@ -13,10 +13,10 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** Stalking pouncer: coil -> ballistic leap -> pin and rake. Action ids match HunterModel. */
+/** Stalking pouncer: coil -> ballistic leap -> pin and rake. Action ids match the clips a2..a5. */
 public class HunterInfected extends Infected {
     public static final int COIL = 2, LEAP = 3, PIN = 4, STUN = 5, RAKE = 14, RAKE_HIT = 6;
-    private int pounceCd = 60, victimId = -1;
+    private int pounceCd = 60;
     private Vec3 leapVec = Vec3.ZERO, leapFrom = Vec3.ZERO;
 
     public HunterInfected(EntityType<? extends HunterInfected> t, Level l) { super(t, l); }
@@ -78,7 +78,7 @@ public class HunterInfected extends Infected {
             float extra = (float) Math.min(6, position().distanceTo(leapFrom) / 3);
             e.invulnerableTime = 0;
             e.hurt(damageSources().mobAttack(this), (float) getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) + extra);
-            victimId = e.getId();
+            setVictim(e.getId());
             setTarget(e);
             startAction(PIN, 0);
             return;
@@ -88,14 +88,15 @@ public class HunterInfected extends Infected {
     }
 
     private void pinTick(int t) {
-        LivingEntity v = Grip.resolve(this, victimId);
+        LivingEntity v = Grip.resolve(this, heldId());
         if (v == null || !v.isAlive()) { release(); return; }
         Grip.subdue(v, 127);
         v.addEffect(new MobEffectInstance(MobEffects.JUMP, 10, 200, false, false));
         v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
         v.hurtMarked = true;
         Vec3 p = v.position();
-        moveTo(p.x, p.y + v.getBbHeight() * 0.35, p.z, getYRot(), getXRot());
+        // kneels over a victim that lies on its back (see VictimPose)
+        moveTo(p.x, p.y + 0.12, p.z, getYRot(), getXRot());
         setDeltaMovement(Vec3.ZERO);
         getLookControl().setLookAt(v, 90, 90);
         if (t % RAKE == RAKE_HIT) {
@@ -109,7 +110,7 @@ public class HunterInfected extends Infected {
     }
 
     private void release() {
-        victimId = -1;
+        setVictim(-1);
         startAction(STUN, 30);
     }
 

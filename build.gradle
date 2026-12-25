@@ -82,6 +82,7 @@ minecraft {
         }
 
         client {
+            if (System.getenv('L4D_SHOT')) args '--quickPlaySingleplayer', 'shot', '--width', '1280', '--height', '720'   // tools/shots.sh
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
         }

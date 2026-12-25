@@ -57,7 +57,7 @@ public class L4D {
     // ---- common + uncommon ----
     public static final RegistryObject<EntityType<CommonInfected>> COMMON = inf("common", CommonInfected::new, 0.6f, 1.95f, 0x6b7a5a, 0x8a1c1c, CommonInfected::attrs);
     public static final RegistryObject<EntityType<CedaInfected>> CEDA = inf("ceda", CedaInfected::new, 0.6f, 1.95f, 0xd8d070, 0x3a3a3a, CedaInfected::attrs);
-    public static final RegistryObject<EntityType<MudmanInfected>> MUDMAN = inf("mudman", MudmanInfected::new, 0.6f, 1.95f, 0x4a3a28, 0x2a2018, MudmanInfected::attrs);
+    public static final RegistryObject<EntityType<MudmanInfected>> MUDMAN = inf("mudman", MudmanInfected::new, 0.7f, 1.3f, 0x4a3a28, 0x2a2018, MudmanInfected::attrs);
     public static final RegistryObject<EntityType<RoadcrewInfected>> ROADCREW = inf("roadcrew", RoadcrewInfected::new, 0.6f, 1.95f, 0xe0701a, 0x303030, RoadcrewInfected::attrs);
     public static final RegistryObject<EntityType<FallenInfected>> FALLEN = inf("fallen", FallenInfected::new, 0.6f, 1.95f, 0x405030, 0xa0a0a0, FallenInfected::attrs);
     public static final RegistryObject<EntityType<RiotInfected>> RIOT = inf("riot", RiotInfected::new, 0.65f, 1.95f, 0x202838, 0xc0c0c0, RiotInfected::attrs);
@@ -66,7 +66,7 @@ public class L4D {
     // ---- special ----
     public static final RegistryObject<EntityType<BoomerInfected>> BOOMER = inf("boomer", BoomerInfected::new, 0.9f, 1.9f, 0x7a8a50, 0xb0b060, BoomerInfected::attrs);
     public static final RegistryObject<EntityType<BoometteInfected>> BOOMETTE = inf("boomette", BoometteInfected::new, 0.85f, 1.85f, 0x806a60, 0xb0b060, BoometteInfected::attrs);
-    public static final RegistryObject<EntityType<HunterInfected>> HUNTER = inf("hunter", HunterInfected::new, 0.6f, 1.8f, 0x303c58, 0x80304a, HunterInfected::attrs);
+    public static final RegistryObject<EntityType<HunterInfected>> HUNTER = inf("hunter", HunterInfected::new, 0.7f, 1.35f, 0x303c58, 0x80304a, HunterInfected::attrs);
     public static final RegistryObject<EntityType<SmokerInfected>> SMOKER = inf("smoker", SmokerInfected::new, 0.6f, 2.0f, 0x504a58, 0x8a8a98, SmokerInfected::attrs);
     public static final RegistryObject<EntityType<SpitterInfected>> SPITTER = inf("spitter", SpitterInfected::new, 0.6f, 1.95f, 0x4a6a30, 0xa0c020, SpitterInfected::attrs);
     public static final RegistryObject<EntityType<JockeyInfected>> JOCKEY = inf("jockey", JockeyInfected::new, 0.55f, 1.0f, 0x6a4a30, 0xc09040, JockeyInfected::attrs);

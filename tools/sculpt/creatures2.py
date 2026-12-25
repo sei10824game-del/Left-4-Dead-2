@@ -6,6 +6,7 @@ import mats as M
 from mats import C, mix
 from creatures import creature, base, gorefeed
 from body import _surf
+from rig import Rig
 
 def glowmap(m, *items):
     """items: (prim, colour hex, strength, soft)"""
@@ -179,3 +180,23 @@ def meatwall():  # a wide slab of fused, stitched corpses with a tiny sunken hea
     m.warps = [(m.warps[0][0], 3.8, 1.35, 9.)]; m.bounds = (A([-28, -1, -12.]), A([28, 47, 19.])); m.splats += [M.blood([(r['head'] + A([0, .2, 2.8]), 1.3), (r['fing_l'] + A([0, -2, 0]), 4.6), (r['fing_r'] + A([0, -2, 0]), 5), ((-3, 25, 9), 5), ((5, 17, 8), 4)], 349), M.grime(10, .5, seed=350, all_=.2)]; glowmap(m, *eyes_glow(m, 'ff7030', .9))
     def flesh_(P, N, c, a=M.skin('a07464', '5e3a34', '8e3c38', '5a3444', seed=351, veins=.9, blotch=.9), b=M.skin('b09a84', '6a5448', '8a4a48', seed=352)): k = cells(P, .11, 353); r_ = np.where((cells(P * V(1, .8, 1), .11, 353)[:, 0] < .42)[:, None], b(P, N, c), a(P, N, c)); return mix(r_, C('6e2a26'), sstep(.09, .02, k[:, 1] - k[:, 0]) * .8)
     return m, base(skin=flesh_, skin2=M.skin('a8988a', '54443e', '7a4448', seed=354), boil=M.flatc('b08a5a', .35), bone=M.flatc('c0ac84', .3))
+
+# ================================================================= props (one bone, centred on the origin)
+def prop(r_): r = Rig(); r.bone('root', None, (0, 0, 0)); m = Model(r); m.bounds = (np.full(3, -r_), np.full(3, r_)); m.layer('skin', 'skin'); return m, m['skin']
+@creature('rock', tris=700, res=160)
+def rock():   # slab of torn-up ground: broken stone with a crust of soil, roots and a bent rebar
+    m, s = prop(13.); rng = np.random.default_rng(7); s.add(ell((0, 0, 0), (7.6, 6.4, 7.0)), k=0, bone='root')
+    for d in rng.normal(size=(9, 3)): d = d / np.linalg.norm(d); s.add(box(d * rng.uniform(3.5, 5.8), A(rng.uniform(2.2, 3.8, 3)), .5, frame(d, rng.normal(size=3))), k=.7, bone='root')
+    for d in rng.normal(size=(13, 3)): d = d / np.linalg.norm(d); c = rng.uniform(6.6, 8.4); s.cut(half(d * c, -d), k=.25)
+    s.disp(lambda P: .55 * noise(P, .35, 5, 4) + .35 * sstep(.09, 0, np.diff(cells(P, .22, 6), axis=1)[:, 0]) * -1); s.paint(field(lambda P: 3.4 - P[:, 1] + 1.6 * noise(P, .4, 9)), 'soil', .4)
+    rt = m.layer('roots', 'root_'); [rope(rt, spline([(x, 5.0, z), (x * 1.3, 7.4, z * 1.2 + .5), (x * 1.8, 7.0, z * 1.9)], 8), .32, .1) for x, z in ((2, 1), (-3, 2), (1, -3.6), (-1.6, -1))]; rb = m.layer('bar', M.metal('6a5a50', rust=.9)); rope(rb, spline([(-4, -2, 3), (-8, -3.4, 5), (-10.4, -2.0, 7.2)], 10), .42, .42)
+    g = lambda P, N, c: mix(mix(C('8a8781'), C('5f5c58'), sstep(-.3, .5, noise(P, .5, 3, 4))), C('b3aea4'), .35 * sstep(.25, .6, noise(P, 1.9, 4, 3)))
+    so = lambda P, N, c: mix(np.tile(C('4a3826'), (len(P), 1)), C('6b5236'), sstep(-.2, .6, noise(P, 1.2, 14, 4)))
+    return m, base(skin=g, soil=so, root_=M.flatc('8a7450', .3))
+@creature('glob', tris=360, res=128)
+def glob():   # spat acid: a wobbling clot with trailing droplets
+    m, s = prop(9.); rng = np.random.default_rng(3); s.add(ell((0, 0, 0), (3.6, 3.2, 4.0)), k=0, bone='root')
+    for d in rng.normal(size=(8, 3)): d = d / np.linalg.norm(d); s.add(ell(d * rng.uniform(2.6, 3.8), A(3 * [rng.uniform(.9, 1.7)])), k=.8, bone='root')
+    for i in range(3): s.add(ell((rng.normal() * .8, rng.normal() * .8, -4.6 - i * 1.3), A(3 * [1.2 - i * .28])), k=.7, bone='root')
+    f = lambda P, N, c: mix(np.tile(C('5f8f12'), (len(P), 1)), C('c8f03a'), sstep(-.3, .5, noise(P, .8, 21, 3) + .25 * N[:, 1])); m.glow = lambda P, N: C("9ae01c") * (.12 + .25 * sstep(-.2, .5, noise(P, .8, 21, 3)))[:, None]
+    return m, base(skin=f)
