@@ -57,7 +57,7 @@ public class ScreamerInfected extends CommonInfected {
         if (t == 14) {
             playSound(SoundEvents.ENDERMAN_SCREAM, 4f, 0.6f);
             playSound(SoundEvents.GHAST_SCREAM, 4f, 0.5f);
-            if (tg != null) for (Infected i : level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(60, 30, 60), i -> i != this && !(i instanceof WitchInfected) && i.getTarget() == null)) i.setTarget(tg);
+            if (tg != null) callHorde(tg, 60, 30, 1f);
         }
         if (t >= 14 && t < 40 && t % 4 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl) {
             Vec3 f = facing(); sl.sendParticles(ParticleTypes.SONIC_BOOM, getX() + f.x * 0.6, getEyeY(), getZ() + f.z * 0.6, 1, 0, 0, 0, 0);

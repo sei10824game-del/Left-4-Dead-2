@@ -36,7 +36,7 @@ public class ClownInfected extends CommonInfected {
         if (t == 10) {
             playSound(SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(2).get(), 4f, 1.5f);
             LivingEntity tg = getTarget();
-            if (tg != null) for (Infected i : level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(40, 20, 40), i -> i != this && !(i instanceof WitchInfected) && i.getTarget() == null)) i.setTarget(tg);
+            if (tg != null) callHorde(tg, 40, 20, 1f);
             if (level() instanceof net.minecraft.server.level.ServerLevel sl) sl.sendParticles(ParticleTypes.NOTE, getX(), getY() + 2.3, getZ(), 6, 0.5, 0.3, 0.5, 1);
         }
     }

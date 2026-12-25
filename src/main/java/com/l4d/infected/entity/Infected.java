@@ -21,7 +21,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.EnumSet;
-import java.util.List;
 
 /**
  * Base of every infected.
@@ -152,18 +151,30 @@ public abstract class Infected extends Monster {
         return super.hurt(s, a);
     }
 
+    private boolean called;     // true while a caller hands us its target: the called never call others in turn
+    private int nextCall;
+
     @Override
     public void setTarget(LivingEntity t) {
-        boolean fresh = t != null && getTarget() != t;
+        LivingEntity old = getTarget();
         super.setTarget(t);
-        if (fresh && !level().isClientSide && alertsHorde()) alertNearby(t);
+        // getTarget() != t: another mod vetoed or replaced the target, so there is nothing to shout about
+        if (t == null || old == t || called || getTarget() != t || level().isClientSide || !alertsHorde() || tickCount < nextCall) return;
+        nextCall = tickCount + 40;
+        callHorde(t, 18, 8, 0.8f);
     }
     protected boolean alertsHorde() { return true; }
 
-    /** horde instinct: infected nearby join in on the same target. */
-    protected void alertNearby(LivingEntity t) {
-        List<Infected> l = level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(18, 8, 18), i -> i != this && i.getTarget() == null && !(i instanceof WitchInfected));
-        for (Infected i : l) if (random.nextFloat() < 0.8f) i.setTarget(t);
+    /** horde instinct: idle infected in range join the hunt. One hop only - letting the called call on overflowed the stack in packed hordes. */
+    protected void callHorde(LivingEntity t, double range, double height, float chance) {
+        for (Infected i : level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(range, height, range), i -> i != this && i.getTarget() == null))
+            if (random.nextFloat() < chance) i.answerCall(t);
+    }
+    /** take a target from someone else without passing it on. */
+    protected void answerCall(LivingEntity t) {
+        if (this instanceof WitchInfected || !isAlive()) return;
+        called = true;
+        try { setTarget(t); } finally { called = false; }
     }
 
     // ---------- target switching ----------

@@ -179,7 +179,7 @@ public class MeatWallInfected extends Infected {
         z.finalizeSpawn(sl, sl.getCurrentDifficultyAt(blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
         Vec3 d = tg.position().subtract(p); double h = Math.max(2, Math.sqrt(d.x * d.x + d.z * d.z)), time = Math.max(8, h / 0.9);
         z.setDeltaMovement(d.x / time, Mth.clamp(d.y / time + 0.04 * time, 0.3, 1.1), d.z / time);
-        z.setTarget(tg); z.hasImpulse = true;
+        z.answerCall(tg); z.hasImpulse = true;
         sl.addFreshEntity(z);
         playSound(SoundEvents.SLIME_BLOCK_BREAK, 2.5f, 0.5f);
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState()), p.x, p.y, p.z, 20, 0.5, 0.5, 0.5, 0.2);

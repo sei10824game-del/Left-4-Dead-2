@@ -21,11 +21,35 @@ public class SelfTest {
     private Infected swInf;
     private net.minecraft.world.entity.monster.Zombie swZ;
 
+    /** 300 infected packed together all seeing one victim (once with target changes vetoed, as team/mob-battle mods do). */
+    private static void crowd(ServerLevel lvl, int z, boolean veto) {
+        var pos = new net.minecraft.core.BlockPos(0, lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 0, z), z);
+        Villager v = EntityType.VILLAGER.spawn(lvl, pos.offset(6, 0, 0), MobSpawnType.COMMAND);
+        List<Infected> l = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            Infected m = (Infected) L4D.INFECTED.get(i % L4D.INFECTED.size()).type().get().create(lvl);
+            if (veto) m.addTag("l4dtest_veto");
+            m.moveTo(pos.getX() + (i % 17) * 0.4, pos.getY(), z + (i / 17) * 0.4);
+            lvl.addFreshEntity(m); l.add(m);
+        }
+        try {
+            for (Infected m : l) m.setTarget(v);
+            System.out.println("L4DTEST crowd veto=" + veto + " OK");
+        } catch (StackOverflowError e) { System.out.println("L4DTEST crowd veto=" + veto + " STACKOVERFLOW"); }
+        for (Infected m : l) m.discard();
+        v.discard();
+    }
+    @SubscribeEvent
+    public void veto(net.minecraftforge.event.entity.living.LivingChangeTargetEvent e) {
+        if (e.getEntity().getTags().contains("l4dtest_veto")) e.setCanceled(true);
+    }
+
     @SubscribeEvent
     public void tick(TickEvent.ServerTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         ServerLevel lvl = e.getServer().overworld();
         tick++;
+        if (tick == 30) { crowd(lvl, -90, false); crowd(lvl, -90, true); }
         if (tick == 40) {
             int i = 0;
             for (L4D.Entry en : L4D.INFECTED) {

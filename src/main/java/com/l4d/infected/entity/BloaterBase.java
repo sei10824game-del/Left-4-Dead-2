@@ -108,8 +108,8 @@ public abstract class BloaterBase extends Infected {
 
     private static void lure(LivingEntity e) {
         for (Infected i : e.level().getEntitiesOfClass(Infected.class, e.getBoundingBox().inflate(LURE_RANGE, 16, LURE_RANGE),
-                i -> i.getTarget() != e && !(i instanceof WitchInfected)))
-            i.setTarget(e);
+                i -> i.getTarget() != e))
+            i.answerCall(e);
     }
 
     /** keeps the horde locked onto bile-covered victims until the bile wears off. */
