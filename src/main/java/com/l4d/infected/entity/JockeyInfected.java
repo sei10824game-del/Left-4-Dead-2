@@ -107,6 +107,15 @@ public class JockeyInfected extends Infected {
 
     @Override public int heldId() { return action() == RIDE && getVehicle() != null ? getVehicle().getId() : -1; }
 
+    // the server never tells a player about its own passengers: without this the ridden player would not see (or feel) the rider
+    @Override
+    public boolean startRiding(net.minecraft.world.entity.Entity v, boolean force) { boolean ok = super.startRiding(v, force); if (ok) sync(v); return ok; }
+    @Override
+    public void stopRiding() { net.minecraft.world.entity.Entity v = getVehicle(); super.stopRiding(); sync(v); }
+    private static void sync(net.minecraft.world.entity.Entity v) {
+        if (v instanceof net.minecraft.server.level.ServerPlayer sp && sp.connection != null) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(sp));
+    }
+
     private void dismount() {
         stopRiding();
         setDeltaMovement(random.nextGaussian() * 0.3, 0.45, random.nextGaussian() * 0.3);

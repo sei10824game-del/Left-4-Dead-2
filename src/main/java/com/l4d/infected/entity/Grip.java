@@ -42,7 +42,7 @@ final class Grip {
     static void place(Entity owner, LivingEntity v, Vec3 p) {
         p = clear(owner, v, p);
         if (v.isPassenger()) v.stopRiding();
-        if (v instanceof ServerPlayer sp && sp.connection != null) sp.connection.teleport(p.x, p.y, p.z, 0, 0, EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
+        if (v instanceof ServerPlayer sp && sp.connection != null) sp.connection.teleport(p.x, p.y, p.z, sp.getYRot(), sp.getXRot(), EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
         else v.moveTo(p.x, p.y, p.z, v.getYRot(), v.getXRot());
         v.setDeltaMovement(Vec3.ZERO);
         v.fallDistance = 0;

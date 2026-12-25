@@ -1,31 +1,37 @@
 # 引き継ぎメモ (Left 4 Dead Infected / Forge 1.20.1)
 
 ## ビルド
-- JDK17必須: `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64; ./gradlew --no-daemon build`
-- 出力: `build/libs/l4dinfected-1.0.0.jar` / 起動確認: `./gradlew runClient`(要GUI)
-- サーバー起動のみ確認済み(MODエラーなし)。実エンティティのsummon・クライアント描画は**未検証**。
+- JDK17必須: `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64; ./gradlew --no-daemon build` (Windowsは `gradlew.bat build`)
+- 出力: `build/libs/l4dinfected-1.0.0.jar`
 
-## 構成
-- `L4D.java` 登録(全20種(+Meat Wall, Screamer, Crawler)+弾3種+スポーンエッグ+バイオーム湧き `data/.../biome_modifier/spawns.json`)
+## バックアップ
+- 全面改修前の状態はコミット `2b41f7e`(このブランチの履歴内)。戻す: `git checkout 2b41f7e`
+
+## 構成(サーバー側)
+- `L4D.java` 登録(全20種+弾3種+スポーンエッグ+胆汁パーティクル、湧きは `data/.../biome_modifier/spawns.json`)
 - `Hostility.java` 非感染モブ全てが感染者を攻撃
-- `entity/Infected.java` 基底: action API(`startAction(id,len)`/`onActionTick`、同期済みで攻撃フレームに判定)、感染者同士は敵対しない
-- `entity/CommonInfected.java` コモン+亜種(ceda/mudman/roadcrew/fallen/riot/clown/jimmy)の共通基底
-- `entity/Grip.java` 拘束/運搬の共通ヘルパ(Smoker/Charger)、`BloaterBase` (Boomer/Boomette)
-- `client/` モデルは `assets/l4dinfected/models/entity/*.json` を `JsonModel` が読込。`InfectedModel`/`CommonModel`/`CrouchModel` がアニメ基底、`Anim` がイージング
-- テクスチャは `tools/tex_*.py` で生成(`texlib.py`/`kit_infected.py`)。プレビュー: `tools/preview/`(gitignore)。UVはjson側から自動配置
+- `entity/Infected.java` 基底: action API(`startAction(id,len)`/`onActionTick`、同期済みで攻撃フレームに判定)、`VICTIM`同期(`heldId()`)、死体(`corpseTicks()`)、標的切替(`retarget`)
+  - `createNavigation`: 幅0.75超のモブがブロック中央から歩き出せないForgeの問題を回避
+  - `lerpTo`: 回転のみのパケットで位置補間が途切れるバニラの問題を回避
+- `entity/Grip.java` 拘束/運搬の共通処理(壁の中へ押し込まない、プレイヤーの視点を変えない)
+
+## 構成(クライアント側)
+- 旧JSON箱モデルは廃止。`assets/l4dinfected/mesh/NAME.bin`(ボーン・ウェイト付きメッシュ、LOD3段+発光面)と `anim/NAME.bin`(焼き込み済みクリップ)を `Rig` が読む
+- `AnimState` 個体ごとの再生(実移動距離で歩行位相、攻撃クリップ、クロスフェード、被弾のけぞり、視線、揺れ骨)→ `InfectedModel` がCPUスキニングで通常の四角形を出力(Embeddium可)
+- クリップ名: `idle_n walk_n run_n fall death_n deathrun_n a<actionID>[_n]`、末尾`m`は左右反転版
+- `VictimPose` 捕まった相手を寝かせる/傾ける、`Tongue` 舌、`TankRockRenderer`、`AcidRenderer`、`BileParticle`
+
+## 素材の生成 (`tools/sculpt/`、要 numpy scipy scikit-image xatlas fast-simplification trimesh numba pillow)
+- `build.py [名前]` 造形→メッシュ+テクスチャ / `bakeanim.py [名前]` モーション→anim / `textures.py` 舌・酸・胆汁
+- 造形は `creatures.py`(コモン・亜種) `creatures2.py`(特殊・ボス・岩・酸塊)、モーションは `clips.py` `clips2.py`(歩行は `gait.py`、IKは `anim.py`)
+- `animview.py` でモーションの一覧画像を `tools/preview/`(gitignore)へ出力
 
 ## 自動動作確認
-`L4D_SELFTEST=1 ./gradlew runServer` で全20種を湧かせ700tick動かしログ(`L4DTEST`)出力(SelfTest.java)。現状: 全種クラッシュなし、ウィッチ以外は攻撃action発動を確認。
+- サーバー: `L4D_SELFTEST=1 ./gradlew runServer` 全20種を戦わせ、300体密集テストも実行(`L4DTEST`行)
+- クライアント: `tools/shots.sh 台本.txt` Xvfbで実機を動かし `run/shots/` に撮影(台本の書式は `client/ShotTest.java`)。先にサーバーを一度起動して `run/world` を作っておく
+- 確認済み: 全種の見た目・待機・移動・全攻撃・死亡、プレイヤーが捕まる全パターン、Embeddium 0.3.31同時使用、100体の群れ
 
-クライアント側: `L4D_SELFTEST=1 xvfb-run -a ./gradlew runClient` で全モデルのbake・レンダラ生成まで確認可(`L4DTEST CLIENT OK`)。
-
-## 最新
-- 標的切替(Infected.retarget): 攻撃してきた敵・近くの敵へ自動で切替
-- Meat Wall: 高さ約6.4ブロック・HP2500(Tank超え)。地割れ3方向/5方向、体から感染者を引き抜き3体投擲、掴み(握り→投げ)、死亡時爆発
-- Common系に SHOVE(突き飛ばし)/BITE(噛みつき)アニメ追加
-
-## 次にやること
-1. `runClient`で全20種(+Meat Wall, Screamer, Crawler)を確認(クリエイティブタブ「Left 4 Dead 感染者」→スポーンエッグ)。見た目/アニメ崩れ修正
-2. 要実機確認: Jockey騎乗表示、Hunter拘束、Smoker舌描画(`smoker_tongue.png`)、Tank岩投げ/ボスバー、Charger運搬/叩きつけ、Witch怒り遷移
-3. バランス調整、サウンド(現状バニラ流用)、スポーン重み
-- 見た目は全て独自デザイン(原作の外観を写さない)。表示名は汎用名(Gridiron Brute等)。
+## 未確認 / 次の候補
+- ユーザー環境の残りのMOD(brute_force_rendering_culling、entityculling等)との同時起動、シェーダー
+- サウンドは現状バニラ流用。バランス・スポーン重みの調整
+- 見た目は全て独自デザイン(原作の外観・ロゴ・素材は使わない)。表示名も汎用名
