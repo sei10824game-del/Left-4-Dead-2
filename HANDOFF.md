@@ -29,7 +29,7 @@
 ## 自動動作確認
 - サーバー: `L4D_SELFTEST=1 ./gradlew runServer` 全20種を戦わせ、300体密集テストも実行(`L4DTEST`行)
 - クライアント: `tools/shots.sh 台本.txt` Xvfbで実機を動かし `run/shots/` に撮影(台本の書式は `client/ShotTest.java`)。先にサーバーを一度起動して `run/world` を作っておく
-- 確認済み: 全種の見た目・待機・移動・全攻撃・死亡、プレイヤーが捕まる全パターン、Embeddium 0.3.31同時使用、100体の群れ
+- 確認済み: 全種の見た目・待機、各種の主要攻撃、移動、死亡、プレイヤーが捕まる全パターン、Embeddium 0.3.31同時使用、100体の群れ
 
 ## 未確認 / 次の候補
 - ユーザー環境の残りのMOD(brute_force_rendering_culling、entityculling等)との同時起動、シェーダー
