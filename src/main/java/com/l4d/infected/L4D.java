@@ -56,6 +56,7 @@ public class L4D {
                 .clientTrackingRange(range).updateInterval(2).build(ID + ":" + n));
     }
 
+    // width, height: match what tools/sculpt/sizes.py measures on the walking model. Path finding needs floor(height + 1) free blocks: stay below 2 to fit through doors.
     // ---- common + uncommon ----
     public static final RegistryObject<EntityType<CommonInfected>> COMMON = inf("common", CommonInfected::new, 0.6f, 1.95f, 0x6b7a5a, 0x8a1c1c, CommonInfected::attrs);
     public static final RegistryObject<EntityType<CedaInfected>> CEDA = inf("ceda", CedaInfected::new, 0.6f, 1.95f, 0xd8d070, 0x3a3a3a, CedaInfected::attrs);
@@ -64,24 +65,24 @@ public class L4D {
     public static final RegistryObject<EntityType<FallenInfected>> FALLEN = inf("fallen", FallenInfected::new, 0.6f, 1.95f, 0x405030, 0xa0a0a0, FallenInfected::attrs);
     public static final RegistryObject<EntityType<RiotInfected>> RIOT = inf("riot", RiotInfected::new, 0.65f, 1.95f, 0x202838, 0xc0c0c0, RiotInfected::attrs);
     public static final RegistryObject<EntityType<ClownInfected>> CLOWN = inf("clown", ClownInfected::new, 0.6f, 1.95f, 0xd02040, 0x3070d0, ClownInfected::attrs);
-    public static final RegistryObject<EntityType<JimmyInfected>> JIMMY = inf("jimmy", JimmyInfected::new, 0.7f, 2.0f, 0x1a3a8a, 0xe0c020, JimmyInfected::attrs);
+    public static final RegistryObject<EntityType<JimmyInfected>> JIMMY = inf("jimmy", JimmyInfected::new, 0.7f, 1.99f, 0x1a3a8a, 0xe0c020, JimmyInfected::attrs);
     // ---- special ----
     public static final RegistryObject<EntityType<BoomerInfected>> BOOMER = inf("boomer", BoomerInfected::new, 0.9f, 1.9f, 0x7a8a50, 0xb0b060, BoomerInfected::attrs);
-    public static final RegistryObject<EntityType<BoometteInfected>> BOOMETTE = inf("boomette", BoometteInfected::new, 0.85f, 1.85f, 0x806a60, 0xb0b060, BoometteInfected::attrs);
+    public static final RegistryObject<EntityType<BoometteInfected>> BOOMETTE = inf("boomette", BoometteInfected::new, 0.85f, 1.9f, 0x806a60, 0xb0b060, BoometteInfected::attrs);
     public static final RegistryObject<EntityType<HunterInfected>> HUNTER = inf("hunter", HunterInfected::new, 0.7f, 1.35f, 0x303c58, 0x80304a, HunterInfected::attrs);
-    public static final RegistryObject<EntityType<SmokerInfected>> SMOKER = inf("smoker", SmokerInfected::new, 0.6f, 2.0f, 0x504a58, 0x8a8a98, SmokerInfected::attrs);
-    public static final RegistryObject<EntityType<SpitterInfected>> SPITTER = inf("spitter", SpitterInfected::new, 0.6f, 1.95f, 0x4a6a30, 0xa0c020, SpitterInfected::attrs);
-    public static final RegistryObject<EntityType<JockeyInfected>> JOCKEY = inf("jockey", JockeyInfected::new, 0.55f, 1.0f, 0x6a4a30, 0xc09040, JockeyInfected::attrs);
-    public static final RegistryObject<EntityType<ChargerInfected>> CHARGER = inf("charger", ChargerInfected::new, 0.95f, 2.1f, 0x5a4a58, 0xb04040, ChargerInfected::attrs);
-    public static final RegistryObject<EntityType<TankInfected>> TANK = inf("tank", TankInfected::new, 1.2f, 2.9f, 0x5a5a40, 0x903020, TankInfected::attrs);
-    public static final RegistryObject<EntityType<WitchInfected>> WITCH = inf("witch", WitchInfected::new, 0.6f, 1.6f, 0xe8e8e8, 0xb02020, WitchInfected::attrs);
-    public static final RegistryObject<EntityType<MeatWallInfected>> MEATWALL = inf("meatwall", MeatWallInfected::new, 3.6f, 6.4f, 0x8a3a3a, 0x3a1010, MeatWallInfected::attrs);
+    public static final RegistryObject<EntityType<SmokerInfected>> SMOKER = inf("smoker", SmokerInfected::new, 0.6f, 1.99f, 0x504a58, 0x8a8a98, SmokerInfected::attrs);
+    public static final RegistryObject<EntityType<SpitterInfected>> SPITTER = inf("spitter", SpitterInfected::new, 0.6f, 1.9f, 0x4a6a30, 0xa0c020, SpitterInfected::attrs);
+    public static final RegistryObject<EntityType<JockeyInfected>> JOCKEY = inf("jockey", JockeyInfected::new, 0.6f, 1.1f, 0x6a4a30, 0xc09040, JockeyInfected::attrs);
+    public static final RegistryObject<EntityType<ChargerInfected>> CHARGER = inf("charger", ChargerInfected::new, 0.98f, 2.3f, 0x5a4a58, 0xb04040, ChargerInfected::attrs);
+    public static final RegistryObject<EntityType<TankInfected>> TANK = inf("tank", TankInfected::new, 1.5f, 2.95f, 0x5a5a40, 0x903020, TankInfected::attrs);
+    public static final RegistryObject<EntityType<WitchInfected>> WITCH = inf("witch", WitchInfected::new, 0.6f, 1.75f, 0xe8e8e8, 0xb02020, WitchInfected::attrs);
+    public static final RegistryObject<EntityType<MeatWallInfected>> MEATWALL = inf("meatwall", MeatWallInfected::new, 3.9f, 6.4f, 0x8a3a3a, 0x3a1010, MeatWallInfected::attrs);
     public static final RegistryObject<EntityType<ScreamerInfected>> SCREAMER = inf("screamer", ScreamerInfected::new, 0.6f, 1.95f, 0xcfc8b4, 0x46382a, ScreamerInfected::attrs);
-    public static final RegistryObject<EntityType<CrawlerInfected>> CRAWLER = inf("crawler", CrawlerInfected::new, 0.7f, 0.8f, 0x6a604e, 0x702828, CrawlerInfected::attrs);
+    public static final RegistryObject<EntityType<CrawlerInfected>> CRAWLER = inf("crawler", CrawlerInfected::new, 0.7f, 1.0f, 0x6a604e, 0x702828, CrawlerInfected::attrs);
     // ---- projectiles / effects ----
     public static final RegistryObject<EntityType<AcidSpit>> ACID_SPIT = proj("acid_spit", AcidSpit::new, 0.4f, 0.4f, 8);
     public static final RegistryObject<EntityType<AcidPool>> ACID_POOL = proj("acid_pool", AcidPool::new, 3f, 0.3f, 8);
-    public static final RegistryObject<EntityType<TankRock>> TANK_ROCK = proj("tank_rock", TankRock::new, 1.1f, 1.1f, 10);
+    public static final RegistryObject<EntityType<TankRock>> TANK_ROCK = proj("tank_rock", TankRock::new, 1.3f, 1.3f, 10);
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("infected", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup." + ID))

@@ -78,7 +78,7 @@ public class InfectedRenderer<T extends Infected> extends MobRenderer<T, Infecte
         }
         if (e instanceof TankInfected && e.action() == TankInfected.THROW) {
             float t = e.actionTime(pt);
-            if (t > 9 && t < TankInfected.THROW_REL) {                             // the boulder it just ripped out of the ground
+            if (t > 9 && t < TankInfected.THROW_REL + 1.5f) {                             // the boulder it just ripped out of the ground
                 Vec3 p = s.point(s.rig.bone("fing_l"), -1, -1.5f, 0, body).add(s.point(s.rig.bone("fing_r"), 1, -1.5f, 0, body)).scale(.5);
                 ps.pushPose();
                 ps.translate(p.x, Math.max(p.y, .45 * Math.min(1, (t - 9) / 5) - .2), p.z);

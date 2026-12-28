@@ -24,6 +24,7 @@
 ## 素材の生成 (`tools/sculpt/`、要 numpy scipy scikit-image xatlas fast-simplification trimesh numba pillow)
 - `build.py [名前]` 造形→メッシュ+テクスチャ / `bakeanim.py [名前]` モーション→anim / `textures.py` 舌・酸・胆汁
 - 造形は `creatures.py`(コモン・亜種) `creatures2.py`(特殊・ボス・岩・酸塊)、モーションは `clips.py` `clips2.py`(歩行は `gait.py`、IKは `anim.py`)
+- `sizes.py` 全種の見た目の高さ・幅・目線・接地と当たり判定の一覧。体格を変えたら `ClientSetup`(倍率)と `L4D.java`(判定)、`eyeAt()`、掴み位置をこれで揃える
 - `animview.py` でモーションの一覧画像を `tools/preview/`(gitignore)へ出力
 
 ## 自動動作確認

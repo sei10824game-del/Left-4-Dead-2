@@ -18,7 +18,7 @@ import java.util.Deque;
 
 /**
  * Dev only (env L4D_SHOT=script file): plays a script in a single player world and saves screenshots, see tools/shots.sh.
- * Lines: cmd COMMAND | act TYPE ACTION LEN | cam X Y Z YAW PITCH | wait TICKS | view 0..2 (camera type) | shot NAME | fps | quit
+ * Lines: cmd COMMAND | act TYPE ACTION LEN | cam X Y Z YAW PITCH | wait TICKS | view 0..2 (camera type) | boxes 0..1 (hitbox outlines) | shot NAME | fps | quit
  */
 @Mod.EventBusSubscriber(modid = L4D.ID, value = Dist.CLIENT)
 public final class ShotTest {
@@ -43,6 +43,7 @@ public final class ShotTest {
                 case "wait" -> { wait = Integer.parseInt(b[0]); return; }
                 case "shot" -> { try (var img = Screenshot.takeScreenshot(mc.getMainRenderTarget())) { File f = new File("shots", b[0] + ".png"); f.getParentFile().mkdirs(); img.writeToFile(f); } }
                 case "view" -> mc.options.setCameraType(net.minecraft.client.CameraType.values()[Integer.parseInt(b[0])]);
+                case "boxes" -> mc.getEntityRenderDispatcher().setRenderHitBoxes(b[0].equals("1"));
                 case "fps" -> System.out.println("L4DTEST fps " + mc.fpsString);
                 case "quit" -> { System.out.println("L4DTEST SHOTS DONE"); mc.stop(); return; }
                 default -> {}

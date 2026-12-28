@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 /** Crawler: legless, hugs the ground; leaps at ankles and drags victims down (slowness + weakness). */
 public class CrawlerInfected extends CommonInfected {
     public CrawlerInfected(EntityType<? extends CrawlerInfected> t, Level l) { super(t, l); }
+    @Override protected float eyeAt() { return 0.76f; }
     public static AttributeSupplier.Builder attrs() { return baseAttrs(25, 3, 0.27); }
     @Override protected float stumbleChance() { return 0; }
     @Override protected int chooseAttack(LivingEntity t, double d) {

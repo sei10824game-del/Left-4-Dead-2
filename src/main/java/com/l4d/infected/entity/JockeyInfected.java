@@ -20,11 +20,12 @@ public class JockeyInfected extends Infected {
     private Vec3 leapVec = Vec3.ZERO;
 
     public JockeyInfected(EntityType<? extends JockeyInfected> t, Level l) { super(t, l); }
+    @Override protected float eyeAt() { return 0.74f; }
     public static AttributeSupplier.Builder attrs() { return baseAttrs(100, 3, 0.38); }
 
     @Override protected void registerActionGoals() { goalSelector.addGoal(2, new LeapGoal()); }
     @Override protected float voicePitch() { return 1.5f + random.nextFloat() * 0.3f; }
-    @Override public double getMyRidingOffset() { return -0.5; }   // sits on the shoulders, legs around the neck
+    @Override public double getMyRidingOffset() { return -0.6; }   // sits on the shoulders, legs around the neck
     @Override public boolean canBeLeashed(net.minecraft.world.entity.player.Player p) { return false; }
 
     class LeapGoal extends Goal {

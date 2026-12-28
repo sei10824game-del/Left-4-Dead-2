@@ -47,6 +47,7 @@ public class TankInfected extends Infected {
     private boolean nextHook;
 
     public TankInfected(EntityType<? extends TankInfected> t, Level l) { super(t, l); xpReward = 100; setMaxUpStep(1.5f); }
+    @Override protected float eyeAt() { return 0.79f; }
 
     public static AttributeSupplier.Builder attrs() {
         return baseAttrs(HEALTH, 18, 0.32).add(Attributes.KNOCKBACK_RESISTANCE, 0.95).add(Attributes.ATTACK_KNOCKBACK, 2.5)
@@ -54,7 +55,7 @@ public class TankInfected extends Infected {
     }
 
     @Override protected void registerActionGoals() { goalSelector.addGoal(2, new TankFight()); }
-    @Override public double reach() { return 3.4; }
+    @Override public double reach() { return 3.8; }
 
     // ---------------- actions ----------------
     @Override
@@ -107,7 +108,7 @@ public class TankInfected extends Infected {
 
     private void throwRock(LivingEntity tg) {
         Vec3 f = forward();
-        TankRock r = new TankRock(level(), this, getX() + f.x * 0.8, getY() + 3.4, getZ() + f.z * 0.8);
+        TankRock r = new TankRock(level(), this, getX() + f.x * 2, getY() + 3.2, getZ() + f.z * 2);
         Vec3 aim = tg != null && tg.isAlive() ? tg.getEyePosition().subtract(0, 0.4, 0) : position().add(f.scale(20));
         double dx = aim.x - r.getX(), dz = aim.z - r.getZ(), dist = Math.sqrt(dx * dx + dz * dz), ticks = dist / TankRock.SPEED;
         double dy = aim.y - r.getY() + 0.5 * TankRock.GRAVITY * ticks * ticks; // lead the arc

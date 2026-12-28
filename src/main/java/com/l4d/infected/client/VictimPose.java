@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
@@ -32,6 +33,7 @@ public final class VictimPose {
         PoseStack ps = ev.getPoseStack();
         ps.pushPose();
         BENT.push(v);
+        follow(ps, h, v, t, yaw, tall, pt);
         if (h instanceof HunterInfected && h.action() == HunterInfected.PIN) {
             float k = Mth.clamp(t / 4, 0, 1), jerk = t % HunterInfected.RAKE;
             lie(ps, v, yaw, 90 * k, tall, .16f, pt);
@@ -53,6 +55,24 @@ public final class VictimPose {
 
     @SubscribeEvent
     public static void leave(ClientPlayerNetworkEvent.LoggingOut ev) { Infected.HELD.clear(); }
+
+    /** glues the victim to the hands that swing it: the synced position trails a fast arm by a few ticks. */
+    private static void follow(PoseStack ps, Infected h, LivingEntity v, float t, float yaw, float tall, float pt) {
+        if (!(h.anim instanceof AnimState s)) return;
+        s.update(h, pt);                                                                // the victim may be drawn first: same frame twice is free
+        Vec3 p;
+        float w;
+        if (h instanceof ChargerInfected && h.action() == ChargerInfected.POUND) {
+            p = s.point(s.rig.bone("fing_r"), 0, 0, 0, yaw).add(Vec3.directionFromRotation(0, yaw).scale(.45)).subtract(0, .15, 0);
+            w = Mth.clamp(t / 5, 0, 1);
+        } else if (h instanceof MeatWallInfected && h.action() == MeatWallInfected.GRAB) {
+            p = s.point(s.rig.bone("fing_l"), 0, 0, 0, yaw).add(s.point(s.rig.bone("fing_r"), 0, 0, 0, yaw)).scale(.5).subtract(0, tall * .55, 0);
+            w = Mth.clamp((t - 8) / 4, 0, 1) * Mth.clamp(59 - t, 0, 1);
+        } else return;
+        Vec3 d = p.add(at(h, pt)).subtract(at(v, pt));
+        if (w > 0 && d.lengthSqr() < 36) ps.translate(d.x * w, Math.max(d.y, h.getY() - v.getY()) * w, d.z * w);
+    }
+    private static Vec3 at(LivingEntity e, float pt) { return new Vec3(Mth.lerp(pt, e.xo, e.getX()), Mth.lerp(pt, e.yo, e.getY()), Mth.lerp(pt, e.zo, e.getZ())); }
 
     static float lean(float t) { return Math.min(22, t * 4) - 5 * Mth.sin(t * .5f); }
 

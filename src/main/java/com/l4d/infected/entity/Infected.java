@@ -153,6 +153,9 @@ public abstract class Infected extends Monster {
 
     // ---------- combat helpers ----------
     public double reach() { return 2.0 + getBbWidth() * 0.5; }
+    /** eye height as a part of the hitbox height (measured: tools/sculpt/sizes.py). A constant per class: asked for before the constructor runs. */
+    protected float eyeAt() { return 0.88f; }
+    @Override protected float getStandingEyeHeight(net.minecraft.world.entity.Pose p, net.minecraft.world.entity.EntityDimensions d) { return d.height * eyeAt(); }
 
     public boolean inReach(LivingEntity t) {
         return distanceToSqr(t.getX(), t.getY(), t.getZ()) <= Math.pow(reach() + t.getBbWidth() * 0.5, 2)

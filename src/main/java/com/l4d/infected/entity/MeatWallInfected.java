@@ -38,6 +38,7 @@ public class MeatWallInfected extends Infected {
     private final Set<Integer> cracked = new HashSet<>();
 
     public MeatWallInfected(EntityType<? extends MeatWallInfected> t, Level l) { super(t, l); setMaxUpStep(1.5f); xpReward = 200; }
+    @Override protected float eyeAt() { return 0.8f; }
     public static AttributeSupplier.Builder attrs() {
         return baseAttrs(2500, 28, 0.16).add(Attributes.KNOCKBACK_RESISTANCE, 1.0).add(Attributes.ARMOR, 12).add(Attributes.FOLLOW_RANGE, 48);
     }
@@ -123,7 +124,7 @@ public class MeatWallInfected extends Infected {
         if (v == null || !v.isAlive()) { setVictim(-1); endAction(); return; }
         Vec3 f = Vec3.directionFromRotation(0, yBodyRot);
         if (t < 58) {
-            Grip.place(this, v, position().add(f.x * 2.6, getBbHeight() * (t < 14 ? 0.35 + 0.045 * (t - 8) : 0.62), f.z * 2.6));
+            Grip.place(this, v, position().add(f.x * 2.85, getBbHeight() * (t < 14 ? 0.36 + 0.05 * (t - 8) : 0.66), f.z * 2.85));
             if (t % 12 == 0) { v.invulnerableTime = 0; v.hurt(damageSources().mobAttack(this), 5f); playSound(SoundEvents.PLAYER_ATTACK_CRIT, 1.5f, 0.4f); }
         } else if (t == 58) {                                           // overhead hurl
             v.invulnerableTime = 0; v.hurt(damageSources().mobAttack(this), 10f);
@@ -179,6 +180,8 @@ public class MeatWallInfected extends Infected {
         Infected z = POOL.get(random.nextInt(POOL.size())).get().create(sl);
         if (z == null) return;
         Vec3 f = Vec3.directionFromRotation(0, yBodyRot), p = position().add(f.x * 2.2, getBbHeight() * 0.55, f.z * 2.2);
+        Vec3 hand = position().add(f.x * 4.2, getBbHeight() * 0.72, f.z * 4.2);          // where the model lets go, unless a wall is there
+        if (Grip.free(z, hand)) p = hand;
         z.moveTo(p.x, p.y, p.z, getYRot(), 0);
         z.finalizeSpawn(sl, sl.getCurrentDifficultyAt(blockPosition()), MobSpawnType.MOB_SUMMONED, null, null);
         Vec3 d = tg.position().subtract(p); double h = Math.max(2, Math.sqrt(d.x * d.x + d.z * d.z)), time = Math.max(8, h / 0.9);

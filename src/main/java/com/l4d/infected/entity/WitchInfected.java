@@ -54,7 +54,7 @@ public class WitchInfected extends Infected {
     @Override public float lookWeight() { return mode() == ENRAGED ? 1 : 0; }
     @Override public boolean altPicksHand(int id) { return id == RAKE; }
     /** curled up on the ground she is a small target. */
-    @Override public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose p) { return mode() == SITTING ? net.minecraft.world.entity.EntityDimensions.scalable(0.75f, 0.95f) : super.getDimensions(p); }
+    @Override public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose p) { return mode() == SITTING ? net.minecraft.world.entity.EntityDimensions.scalable(0.8f, 0.85f) : super.getDimensions(p); }
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (k == MODE) refreshDimensions(); }
 
     @Override

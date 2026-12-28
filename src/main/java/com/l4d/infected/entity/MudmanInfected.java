@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 /** Mud Crawler: lies low when idle, springs out of ambush with a mud-slung lunge. */
 public class MudmanInfected extends CommonInfected {
     public MudmanInfected(EntityType<? extends MudmanInfected> t, Level l) { super(t, l); }
+    @Override protected float eyeAt() { return 0.76f; }
     public static AttributeSupplier.Builder attrs() { return baseAttrs(35, 3, 0.26); }
     @Override protected int chooseAttack(LivingEntity t, double d) {
         if (d > 2.5 && d < 8 && onGround() && hasLineOfSight(t) && random.nextFloat() < 0.6f) return LUNGE;

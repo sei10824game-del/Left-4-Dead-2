@@ -20,6 +20,7 @@ public class HunterInfected extends Infected {
     private Vec3 leapVec = Vec3.ZERO, leapFrom = Vec3.ZERO;
 
     public HunterInfected(EntityType<? extends HunterInfected> t, Level l) { super(t, l); }
+    @Override protected float eyeAt() { return 0.76f; }
     public static AttributeSupplier.Builder attrs() { return baseAttrs(40, 5, 0.36); }
 
     @Override protected void registerActionGoals() { goalSelector.addGoal(2, new PounceGoal()); }

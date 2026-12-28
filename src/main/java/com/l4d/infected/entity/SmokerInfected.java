@@ -81,7 +81,7 @@ public class SmokerInfected extends Infected {
             case CHOKE -> {
                 if (v == null || distanceTo(v) > 4) { release(); return; }
                 Vec3 fwd = Vec3.directionFromRotation(0, yBodyRot);
-                Grip.place(this, v, position().add(fwd.scale(0.85)).add(0, 0.45, 0));
+                Grip.place(this, v, position().add(fwd.scale(0.92)).add(0, 0.45, 0));
                 if (t % CHOKE_PERIOD == CHOKE_PERIOD / 2) {   // the squeeze frame of the model's grip cycle
                     v.hurt(damageSources().mobAttack(this), 3f);
                     playSound(SoundEvents.SLIME_SQUISH, 1f, 0.4f);

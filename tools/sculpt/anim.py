@@ -96,6 +96,14 @@ def level(M, off, X, m, ext):
     d = M @ off * ext; L = np.linalg.norm(d); need = m - X[1]
     if d[1] >= need or need >= L * .95: return M
     h = np.array([d[0], 0, d[2]]); h = unit(h) if np.linalg.norm(h) > 1e-3 else unit(np.array([M[0, 2], 0, M[2, 2]])); y = np.clip(need, -L, L); return minrot(d, h * np.sqrt(max(L * L - y * y, 1e-6)) + np.array([0, y, 0])) @ M
+def rest_on_floor(rig, b, M, X):
+    """turn a finger bone until its lowest vertex lies on the ground instead of in it (rig.tip: vertices relative to the joint, see bakeanim)"""
+    V = getattr(rig, 'tip', {}).get(b)
+    for _ in range(4 if V is not None else 0):
+        y = V @ M[1] + X[1]; i = y.argmin()
+        if y[i] > .05: break
+        M = level(M, V[i], X, .12, 1.)
+    return M
 def solve(rig, p):
     """-> {bone: world rotation}, {bone: world position}; extra bones may be posed with '@bone': [pitch,yaw,roll]"""
     G, X = {}, {}; rp = rig.pos; kf = rig.pos['head'][1] / 27; par = {n: (rig.names[rig.parent[n]] if rig.parent[n] >= 0 else None) for n in rig.names}; S = {}
@@ -113,8 +121,8 @@ def solve(rig, p):
             K_, F_ = 'fore' + sd, 'hand' + sd; f, g = floor(X[b], f, g, np.linalg.norm(rp[K_] - rp[b]), np.linalg.norm(rp[F_] - rp[K_]), kf * .9, kf * .8); G[b] = f @ A; S[K_] = g @ A2; S[F_] = g
         elif n == 'fore': G[b] = S[b]
         elif n == 'hand': A = minrot(rp['fing' + sd] - rp[b], (0, -1, 0)); v = p['ha' + sd]; S[b] = S[b] @ rx(v[1]) @ rz(-s * v[0]) @ ry(-s * v[2]); G[b] = level(S[b] @ A, rp['fing' + sd] - rp[b], X[b], kf * .45, 1.9)
-        elif n == 'fing': G[b] = G['hand' + sd] @ rz(-s * p['grip' + sd])
-        elif n == 'thumb': G[b] = G['hand' + sd] @ rx(p['grip' + sd] * .35 + p['thumb' + sd]) @ rz(-s * p['grip' + sd] * .3)
+        elif n == 'fing': G[b] = G['hand' + sd] @ rz(-s * p['grip' + sd]); G[b] = rest_on_floor(rig, b, G[b], X[b])
+        elif n == 'thumb': G[b] = G['hand' + sd] @ rx(p['grip' + sd] * .35 + p['thumb' + sd]) @ rz(-s * p['grip' + sd] * .3); G[b] = rest_on_floor(rig, b, G[b], X[b])
         elif n == 'leg':
             K, F = 'shin' + sd, 'foot' + sd; v = p[b]; A = minrot(rp[K] - rp[b], (0, -1, 0)); A2 = minrot(rp[F] - rp[K], (0, -1, 0)); fk = p['fk' + sd]
             f = PG @ rx(-v[0]) @ rz(s * v[1]) @ ry(s * v[2]); g = f @ rx(p['kn' + sd]); r_ = p['footr' + sd]; fr = ry(s * r_[1]) @ rx(r_[0]) @ rz(-s * r_[2]); fkf = g @ rx(r_[0]) @ rz(-s * r_[2])
